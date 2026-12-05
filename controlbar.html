@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bọ Màn Hình</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; font: 12px/1.2 "Segoe UI", system-ui, sans-serif; user-select: none; }
+  .bar { position: absolute; inset: 5px; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 4px;
+    background: rgba(22,24,29,.93); border: 1px solid rgba(255,255,255,.12); border-radius: 24px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.45); color: #e8eaed; }
+  .grip { -webkit-app-region: drag; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 6px; height: 100%; cursor: move; }
+  .grip .logo { width: 30px; height: 30px; border-radius: 50%; background: #e0a040; display: grid; place-items: center; font-size: 17px; -webkit-app-region: no-drag; cursor: pointer; }
+  .grip .dots { width: 6px; height: 22px; background-image: radial-gradient(#7d848f 1.2px, transparent 1.3px); background-size: 6px 6px; }
+  button { -webkit-app-region: no-drag; background: none; border: 0; color: inherit; font: inherit; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 7px; border-radius: 12px; min-width: 50px; }
+  button:hover { background: rgba(255,255,255,.1); }
+  button .i { font-size: 16px; line-height: 18px; }
+  button.on { background: rgba(224,160,64,.25); color: #ffd28a; }
+  button.quit:hover { background: rgba(220,70,70,.3); }
+  .sep { width: 1px; height: 28px; background: rgba(255,255,255,.12); margin: 0 3px; }
+  body.mini .bar { inset: 5px; padding: 0; justify-content: center; }
+  body.mini .bar > :not(.grip) { display: none; }
+  body.mini .grip { padding: 0; }
+  body.mini .grip .dots { display: none; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="grip" title="Kéo để di chuyển thanh · bấm con kiến để thu gọn/mở rộng">
+    <div class="dots"></div>
+    <div class="logo" id="logo">🐜</div>
+  </div>
+  <button id="spawn" title="Thả con vật hoặc nhân vật tự tạo"><span class="i">＋</span>Thả</button>
+  <button id="custom" title="Nạp / tạo nhân vật mới từ ảnh hoặc model 3D"><span class="i">★</span>Nhân vật</button>
+  <button id="fx" title="Hiệu ứng hỏng màn: chọn loại rồi giữ Ctrl + bấm chuột vào chỗ muốn đặt"><span class="i">💥</span><span class="t">Hiệu ứng</span></button>
+  <div class="sep"></div>
+  <button id="vis" title="Ẩn / hiện tất cả (Ctrl+Alt+B)"><span class="i">👁</span><span class="t">Ẩn</span></button>
+  <button id="pause" title="Tạm dừng / tiếp tục (Ctrl+Alt+P)"><span class="i">⏸</span><span class="t">Dừng</span></button>
+  <button id="follow" title="Bò theo con trỏ chuột (Ctrl+Alt+T)"><span class="i">➶</span>Theo chuột</button>
+  <button id="clear" title="Dọn sạch màn hình (Ctrl+Alt+X)"><span class="i">🧹</span>Dọn</button>
+  <div class="sep"></div>
+  <button id="settings" title="Cài đặt (Ctrl+Alt+O)"><span class="i">⚙</span>Cài đặt</button>
+  <button id="help" title="Hướng dẫn sử dụng"><span class="i">?</span>Hướng dẫn</button>
+  <button id="quit" class="quit" title="Tắt ứng dụng (Ctrl+Alt+Q)"><span class="i">⏻</span>Tắt</button>
+</div>
+<script>
+  const api = window.bugApi;
+  const $ = (id) => document.getElementById(id);
+  let cfg = {}, st = {};
+  async function refresh() {
+    st = await api.getState();
+    document.body.classList.toggle('mini', !!cfg.barCollapsed);
+    $('vis').classList.toggle('on', st.hidden);
+    $('vis').querySelector('.t').textContent = st.hidden ? 'Hiện' : 'Ẩn';
+    $('pause').classList.toggle('on', st.paused);
+    $('pause').querySelector('.i').textContent = st.paused ? '▶' : '⏸';
+    $('pause').querySelector('.t').textContent = st.paused ? 'Chạy' : 'Dừng';
+    $('follow').classList.toggle('on', !!cfg.followCursor);
+    const FX = { crack: 'Vỡ', hlines: 'Sọc ngang', vlines: 'Sọc dọc', leak: 'Loang', ink: 'Mực tràn', pixels: 'Điểm chết', glitch: 'Nhiễu' };
+    $('fx').classList.toggle('on', !!cfg.effectTool);
+    $('fx').querySelector('.t').textContent = cfg.effectTool ? 'Ctrl+Click: ' + FX[cfg.effectTool] : 'Hiệu ứng';
+  }
+  $('logo').onclick = () => api.barCollapse(!cfg.barCollapsed);
+  $('spawn').onclick = () => api.barSpawnMenu();
+  $('custom').onclick = () => api.barSettings('custom');
+  $('fx').onclick = () => api.barEffectMenu();
+  $('vis').onclick = () => { api.cmd({ type: 'toggle-visible' }); setTimeout(refresh, 80); };
+  $('pause').onclick = () => { api.cmd({ type: 'toggle-pause' }); setTimeout(refresh, 80); };
+  $('follow').onclick = () => api.setConfig({ followCursor: !cfg.followCursor });
+  $('clear').onclick = () => api.cmd({ type: 'clear' });
+  $('settings').onclick = () => api.barSettings('spawn');
+  $('help').onclick = () => api.barSettings('help');
+  $('quit').onclick = () => api.cmd({ type: 'quit' });
+  api.on('config', (c) => { cfg = c; refresh(); });
+  api.on('cmd', () => setTimeout(refresh, 50));
+  api.getConfig().then(c => { cfg = c; refresh(); });
+</script>
+</body>
+</html>

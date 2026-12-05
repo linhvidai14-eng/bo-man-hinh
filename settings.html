@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bọ Màn Hình — Cài đặt</title>
+<style>
+  :root { --bg:#14161a; --panel:#1c1f25; --line:#2b3038; --text:#e6e8eb; --muted:#9aa2ad; --accent:#e0a040; --ok:#5fbf7a; --bad:#e06060; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { padding:16px 22px 10px; display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header .sp { flex:1; }
+  nav { display:flex; gap:4px; padding:8px 22px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  nav button { background:none; border:0; color:var(--muted); padding:9px 14px; border-bottom:2px solid transparent; cursor:pointer; font:inherit; }
+  nav button.on { color:var(--text); border-color:var(--accent); }
+  main { padding:18px 22px 40px; max-width:1000px; }
+  section { display:none; } section.on { display:block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card h3 { margin:0 0 4px; font-size:15px; }
+  .card .meta { color:var(--muted); font-size:12px; margin-bottom:10px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  label.f { display:grid; grid-template-columns: 230px 1fr; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+  label.f small { display:block; color:var(--muted); font-size:12px; }
+  input[type=number], input[type=text], select { background:#0f1115; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  input[type=number] { width:80px; }
+  input[type=text] { width:100%; }
+  input[type=range] { width:100%; }
+  button.b { background:#2a2f38; color:var(--text); border:1px solid #3a404b; border-radius:7px; padding:6px 12px; cursor:pointer; font:inherit; }
+  button.b:hover { background:#343a45; }
+  button.p { background:var(--accent); color:#1b1306; border-color:var(--accent); font-weight:600; }
+  button.d { color:#ffb4b4; }
+  .hk { display:grid; grid-template-columns: 1fr 220px 70px; gap:10px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); }
+  .st-ok { color:var(--ok); } .st-busy, .st-invalid { color:var(--bad); } .st-off { color:var(--muted); }
+  .hint { color:var(--muted); font-size:13px; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:20px; background:#2a2f38; font-size:12px; color:var(--muted); }
+  #msg { min-height:20px; color:var(--accent); white-space:pre-wrap; }
+  .cl { display:flex; gap:12px; align-items:center; padding:10px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; background:var(--panel); }
+  .cl img { width:56px; height:56px; object-fit:contain; background:#0f1115; border-radius:8px; }
+  .cl .info { flex:1; min-width:0; }
+  .dropzone { display:flex; gap:16px; align-items:center; border:2px dashed #3a404b; border-radius:12px; padding:18px 20px; margin-bottom:14px; background:#171a1f; transition:.15s; }
+  .dropzone.over { border-color:var(--accent); background:#241d12; }
+  .dropzone .dz-i { font-size:30px; color:var(--accent); }
+  a { color:var(--accent); }
+  .help h2 { font-size:16px; margin:22px 0 8px; } .help h2:first-child { margin-top:0; }
+  .help table { border-collapse:collapse; width:100%; } .help td { padding:6px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .help td:first-child { white-space:nowrap; color:var(--muted); width:1%; }
+  .help ol, .help ul { padding-left:20px; margin:6px 0; } .help li { margin:4px 0; }
+  kbd { background:#2a2f38; border:1px solid #3a404b; border-radius:4px; padding:1px 6px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🐜 Bọ Màn Hình</h1>
+  <span class="pill" id="status"></span>
+  <span class="sp"></span>
+  <button class="b" id="btnFollow">Bò theo chuột</button>
+  <button class="b" id="btnPause">Tạm dừng</button>
+  <button class="b" id="btnHide">Ẩn / Hiện</button>
+  <button class="b d" id="btnClear">Dọn sạch</button>
+  <button class="b d" id="btnQuit">Thoát app</button>
+</header>
+<nav>
+  <button data-t="spawn" class="on">Thả con vật</button>
+  <button data-t="custom">Nhân vật tự tạo</button>
+  <button data-t="general">Cài đặt chung</button>
+  <button data-t="keys">Phím tắt</button>
+  <button data-t="adv">Nâng cao</button>
+  <button data-t="help">Hướng dẫn</button>
+</nav>
+<main>
+  <section id="spawn" class="on">
+    <p class="hint">Nhấp vào con vật để <b>đập bẹp</b>, giữ chuột rồi kéo để <b>nhấc nó lên</b> (thả tay khi đang vung sẽ ném nó đi). Kích thước và tốc độ theo con vật thật — hãy nhập đúng cỡ màn hình ở tab <i>Cài đặt chung</i>.</p>
+    <div class="grid" id="speciesGrid"></div>
+    <h3 style="margin:26px 0 6px">💥 Hiệu ứng hỏng màn hình</h3>
+    <p class="hint">Bấm <b>Chọn</b> một hiệu ứng, sau đó <b>giữ phím Ctrl và bấm chuột</b> vào đúng chỗ muốn đặt trên màn hình (đặt bao nhiêu lần cũng được). Hoặc đưa chuột tới chỗ đó rồi bấm <kbd>Ctrl+Alt+E</kbd>. Khi không chọn hiệu ứng nào, Ctrl+Click hoạt động bình thường với các app khác.</p>
+    <div class="grid" id="fxGrid"></div>
+    <div class="row" style="margin-top:10px"><button class="b" id="fxNone">Bỏ chọn hiệu ứng</button><button class="b d" id="fxClear">Xoá mọi hiệu ứng</button></div>
+  </section>
+
+  <section id="custom">
+    <div id="drop" class="dropzone">
+      <div class="dz-i">⤓</div>
+      <div><b>Kéo thả ảnh (PNG/JPG) hoặc model 3D (.glb/.gltf/.obj) vào đây</b><br>
+      <span class="hint">hoặc <a href="#" id="dzPick">bấm để chọn file</a> — sau đó chỉnh thông số bên dưới rồi bấm <b>Tạo nhân vật</b></span></div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <h3>Tạo nhân vật mới</h3>
+      <div class="hint" id="aiStatus" style="margin-bottom:6px"></div>
+      <label class="f"><span>Tên</span><input type="text" id="cName" value="Bọ của tôi"></label>
+      <label class="f"><span>Kiểu<small>cách biến file thành nhân vật</small></span>
+        <select id="cKind">
+          <option value="inflate">Ảnh → 3D (thổi phồng, chạy ngay trên máy)</option>
+          <option value="sprite">Ảnh 2D (sticker)</option>
+          <option value="glb">Model 3D có sẵn (.glb / .gltf / .obj)</option>
+          <option value="ai3d">Ảnh → 3D bằng AI (TripoSR — model 3D thật, ~15 giây)</option>
+        </select></label>
+      <label class="f"><span>File<small id="fileHint">Ảnh PNG/JPG chụp từ trên xuống, đầu hướng lên trên</small></span>
+        <div class="row"><button class="b" id="cPick">Chọn file…</button><span id="cFile" class="hint">chưa chọn</span></div></label>
+      <label class="f" id="rowBg"><span>Tách nền ảnh<small>dùng rembg nếu có, nếu không tách theo màu viền ảnh</small></span><input type="checkbox" id="cBg" checked></label>
+      <label class="f"><span>Góc nhìn</span>
+        <select id="cView"><option value="top">Từ trên xuống (như bọ bò trên kính)</option><option value="upright">Đứng thẳng (như nhân vật đi bộ)</option></select></label>
+      <label class="f" id="rowGait"><span>Kiểu chuyển động<small>làm model tĩnh bước đi như thật (chân đánh theo nhịp đi)</small></span>
+        <select id="cGait">
+          <option value="auto">Tự động (đoán theo dáng model)</option>
+          <option value="quad">4 chân (chó, mèo, cáo, ngựa…)</option>
+          <option value="biped">2 chân (người, gà, robot…)</option>
+          <option value="crawl">Trườn uốn sóng (sâu, rắn, thằn lằn)</option>
+          <option value="bounce">Nhún nhảy (thú bông, nhân vật hoạt hình)</option>
+          <option value="anim">Dùng animation có sẵn trong file</option>
+          <option value="none">Đứng yên (chỉ trượt)</option>
+        </select></label>
+      <label class="f"><span>Kích thước thật (mm)<small>chiều dài thân, hoặc chiều cao nếu đứng thẳng</small></span><input type="number" id="cLen" value="15" min="1" max="400" step="0.5"></label>
+      <label class="f"><span>Tốc độ đi (mm/giây)</span><input type="number" id="cSpeed" value="25" min="1" max="2000"></label>
+      <label class="f" id="rowLegs"><span>Chân giả lập<small>gắn chân chuyển động quanh thân</small></span>
+        <select id="cLegs"><option value="0">Không</option><option value="4">4 chân</option><option value="6" selected>6 chân (côn trùng)</option><option value="8">8 chân (nhện)</option></select></label>
+      <label class="f" id="rowLegColor"><span>Màu chân</span><input type="color" id="cLegColor" value="#222222"></label>
+      <label class="f" id="rowThick"><span>Độ phồng 3D</span><input type="range" id="cThick" min="0.05" max="1" step="0.05" value="0.35"></label>
+      <label class="f" id="rowYaw"><span>Xoay model (độ)<small>nếu đầu model không hướng về phía trước</small></span><input type="number" id="cYaw" value="0" step="15"></label>
+      <label class="f"><span>Sợ chuột (bỏ chạy)</span><input type="checkbox" id="cFear"></label>
+      <label class="f"><span>Màu khi bị đập</span><input type="color" id="cSplat" value="#a01e14"></label>
+      <div class="row" style="margin-top:12px"><button class="b p" id="cCreate">Tạo nhân vật</button><span id="msg"></span></div>
+    </div>
+    <div id="customList"></div>
+  </section>
+
+  <section id="general">
+    <label class="f"><span>Cỡ màn hình (inch, đường chéo)<small>để con vật đúng kích thước ngoài đời</small></span><input type="number" id="gInches" min="10" max="100" step="0.1"></label>
+    <label class="f"><span>Phóng to so với thật <b id="gSizeV"></b></span><input type="range" id="gSize" min="0.5" max="4" step="0.1"></label>
+    <label class="f"><span>Nhân tốc độ <b id="gSpeedV"></b></span><input type="range" id="gSpeed" min="0.2" max="3" step="0.1"></label>
+    <label class="f"><span>Bò theo con trỏ chuột</span><input type="checkbox" id="gFollow"></label>
+    <label class="f"><span>Gián / ruồi / nhện sợ chuột</span><input type="checkbox" id="gFear"></label>
+    <label class="f"><span>Âm thanh (tiếng bẹp, tiếng nước)</span><input type="checkbox" id="gSound"></label>
+    <label class="f"><span>Tiếng ruồi vo ve khi bay</span><input type="checkbox" id="gBuzz"></label>
+    <label class="f"><span>Xác bẹp tồn tại (giây)<small>0 = để mãi</small></span><input type="number" id="gSplat" min="0" max="3600"></label>
+    <label class="f"><span>Con mới xuất hiện từ</span><select id="gFrom"><option value="edge">Mép màn hình, bò vào</option><option value="random">Ngẫu nhiên giữa màn hình</option><option value="cursor">Quanh con trỏ chuột</option></select></label>
+    <label class="f"><span>Giọt nước tự đọng (mưa nhẹ)</span><input type="checkbox" id="gRain"></label>
+    <label class="f"><span>Số con tối đa mỗi màn hình</span><input type="number" id="gMax" min="10" max="3000"></label>
+    <label class="f"><span>Hiện thanh điều khiển nổi<small>thanh nút trên màn hình; bật/tắt nhanh bằng Ctrl+Alt+H</small></span><input type="checkbox" id="gBar"></label>
+    <label class="f"><span>Mở cửa sổ này khi khởi động app</span><input type="checkbox" id="gOpenStart"></label>
+    <label class="f"><span>Khởi động cùng Windows</span><input type="checkbox" id="gLogin"></label>
+    <label class="f"><span>Thả sẵn khi mở app<small>số kiến đen</small></span><input type="number" id="gStartAnt" min="0" max="500"></label>
+  </section>
+
+  <section id="keys">
+    <p class="hint">Nhấp vào ô rồi bấm tổ hợp phím mới (Ctrl/Alt/Shift + phím). Xoá trắng ô để tắt phím đó. Ngoài ra <kbd>Ctrl+Alt+Shift+B</kbd> (lối tắt trong Start Menu, tạo bằng <code>install-shortcuts.ps1</code>) dùng để <b>mở lại app</b> sau khi đã tắt; nếu app đang chạy nó mở trang Cài đặt.</p>
+    <div id="hkList"></div>
+  </section>
+
+  <section id="adv">
+    <label class="f"><span>Đường dẫn rembg.exe<small>tách nền ảnh bằng AI</small></span><input type="text" id="aRembg" placeholder="để trống = tự tìm trong TripoSR"></label>
+    <label class="f"><span>Lệnh AI ảnh → 3D<small>{input} = ảnh, {outdir} = thư mục xuất. Lệnh phải tạo file .glb/.obj.</small></span><input type="text" id="aCmd" placeholder='"C:\TripoSR\venv\Scripts\python.exe" run.py "{input}" --output-dir "{outdir}" --model-save-format glb'></label>
+    <label class="f"><span>Thư mục chạy lệnh (cwd)</span><input type="text" id="aCwd" placeholder="C:\TripoSR"></label>
+    <p class="hint">Gợi ý công cụ AI ảnh→3D chạy trên máy: TripoSR (nhẹ, ~6 GB VRAM), Stable Fast 3D, Hunyuan3D-2 (đẹp nhất, nặng). Sau khi cài, dán lệnh của nó vào ô trên rồi tạo nhân vật kiểu “Ảnh → 3D bằng AI”.</p>
+    <div class="row"><button class="b" id="aOpenData">Mở thư mục dữ liệu</button></div>
+  </section>
+
+  <section id="help" class="help">
+    <h2>Điều khiển app ở đâu?</h2>
+    <ul>
+      <li><b>Thanh điều khiển nổi</b> ở cạnh dưới màn hình: Thả con vật, Nhân vật, Ẩn/Hiện, Dừng, Theo chuột, Dọn, Cài đặt, Hướng dẫn, Tắt. Giữ chấm bên trái để <b>kéo thanh đi chỗ khác</b>, bấm con kiến 🐜 để <b>thu gọn</b> thành một nút tròn.</li>
+      <li><b>Biểu tượng con kiến ở khay hệ thống</b> (góc phải thanh taskbar, có thể nằm trong mũi tên ˄): bấm trái mở Cài đặt, bấm phải mở menu.</li>
+      <li><b>Mở lại app sau khi đã tắt</b>: Start Menu → <i>Bo Man Hinh</i>, biểu tượng ngoài Desktop, hoặc phím <kbd>Ctrl+Alt+Shift+B</kbd>.</li>
+      <li><b>Hiệu ứng hỏng màn</b> (vỡ kính, sọc ngang/dọc, loang nước, mực tràn, điểm chết, nhiễu): bấm <b>💥 Hiệu ứng</b> trên thanh, chọn loại, rồi <b>giữ Ctrl + bấm chuột</b> vào chỗ muốn đặt. Xoá bằng nút Dọn hoặc trong menu Hiệu ứng.</li>
+      <li>Lỡ ẩn thanh điều khiển: bấm <kbd>Ctrl+Alt+H</kbd> hoặc mở lại app từ Start Menu (app tự hiện lại thanh).</li>
+    </ul>
+    <h2>Thao tác với con vật</h2>
+    <table>
+      <tr><td>Nhấp chuột vào con vật</td><td>Đập bẹp (để lại vết, chân còn co giật)</td></tr>
+      <tr><td>Giữ chuột + kéo</td><td>Nhấc con vật lên, chân quẫy</td></tr>
+      <tr><td>Kéo, vung rồi thả tay</td><td>Ném con vật đi</td></tr>
+      <tr><td>Nhấp vào giọt nước</td><td>Văng tung toé; kéo để di chuyển giọt nước</td></tr>
+      <tr><td>Chỗ không có con vật</td><td>Chuột bấm xuyên xuống app bên dưới như bình thường</td></tr>
+    </table>
+    <h2>Nạp nhân vật tự tạo</h2>
+    <ol>
+      <li>Bấm <b>★ Nhân vật</b> trên thanh điều khiển (hoặc tab <i>Nhân vật tự tạo</i>).</li>
+      <li>Kéo thả ảnh hoặc model 3D vào khung nét đứt.</li>
+      <li>Chọn kiểu:
+        <ul>
+          <li><b>Ảnh → 3D bằng AI (TripoSR)</b>: dựng model 3D thật từ một ảnh, khoảng 10–20 giây trên GPU. Ảnh nên chụp vật thể rõ, nền đơn giản.</li>
+          <li><b>Ảnh → 3D (thổi phồng)</b>: nhanh tức thì, khối phồng từ hình ảnh, gắn thêm chân giả lập được.</li>
+          <li><b>Ảnh 2D</b>: sticker phẳng. <b>Model 3D có sẵn</b>: file .glb/.gltf/.obj của bạn.</li>
+        </ul></li>
+      <li>Nhập kích thước thật (mm), tốc độ, góc nhìn: <i>từ trên xuống</i> hợp với bọ, <i>đứng thẳng</i> hợp với nhân vật/thú.</li>
+      <li>Bấm <b>Tạo nhân vật</b>: nhân vật được lưu và thả ngay lên màn hình. Lần sau thả bằng nút <b>＋ Thả</b> trên thanh hoặc <kbd>Ctrl+Alt+C</kbd>.</li>
+    </ol>
+    <h2>Kích thước giống thật</h2>
+    <p class="hint">Vào <i>Cài đặt chung</i> nhập đúng cỡ màn hình (inch, đường chéo). Kiến đen thật dài 4 mm, gián Đức 13 mm… app tự quy đổi ra điểm ảnh. Muốn to hơn thật thì kéo thanh “Phóng to so với thật”.</p>
+    <h2>Phím tắt</h2>
+    <p class="hint">Xem và đổi ở tab <i>Phím tắt</i>.</p>
+  </section>
+</main>
+<script src="./settings.js"></script>
+</body>
+</html>

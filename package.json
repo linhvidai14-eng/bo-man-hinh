@@ -1,0 +1,22 @@
+{
+  "name": "bug-overlay",
+  "productName": "Bo Man Hinh",
+  "version": "1.0.0",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "selftest": "electron . --selftest",
+    "pack": "node tools/pack.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^33.4.11"
+  },
+  "dependencies": {
+    "three": "^0.170.0",
+    "uiohook-napi": "^1.5.4"
+  },
+  "description": "Côn trùng giả lập bò trên màn hình Windows — phần mềm phi thương mại để trêu vui, giải trí, học tập",
+  "license": "SEE LICENSE IN LICENSE"
+}
