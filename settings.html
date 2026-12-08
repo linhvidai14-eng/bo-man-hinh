@@ -35,6 +35,10 @@
   .hint { color:var(--muted); font-size:13px; }
   .pill { display:inline-block; padding:2px 8px; border-radius:20px; background:#2a2f38; font-size:12px; color:var(--muted); }
   #msg { min-height:20px; color:var(--accent); white-space:pre-wrap; }
+  .sz { display:grid; grid-template-columns:1fr 170px 60px; gap:10px; align-items:center; padding:7px 10px; border-bottom:1px solid var(--line); }
+  .sz.all { background:var(--panel); font-weight:600; }
+  .sz.grp span { cursor:pointer; }
+  .sz.one { padding-left:34px; color:var(--muted); } .sz.one:hover { background:#241d12; color:var(--text); }
   .cl { display:flex; gap:12px; align-items:center; padding:10px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; background:var(--panel); }
   .cl img { width:56px; height:56px; object-fit:contain; background:#0f1115; border-radius:8px; }
   .cl .info { flex:1; min-width:0; }
@@ -62,6 +66,7 @@
 </header>
 <nav>
   <button data-t="spawn" class="on">Thả con vật</button>
+  <button data-t="sizes">Cỡ từng con</button>
   <button data-t="custom">Nhân vật tự tạo</button>
   <button data-t="general">Cài đặt chung</button>
   <button data-t="keys">Phím tắt</button>
@@ -76,6 +81,11 @@
     <p class="hint">Bấm <b>Chọn</b> một hiệu ứng, rồi <b>bấm chuột</b> vào đúng chỗ muốn đặt trên màn hình (đặt bao nhiêu lần cũng được). <b>Chuột phải</b> hoặc <kbd>Esc</kbd> để thôi. Muốn giữ phím rồi mới bấm (Ctrl / Alt / Shift) thì đổi ở <i>Cài đặt chung → Cách đặt hiệu ứng</i>.</p>
     <div class="grid" id="fxGrid"></div>
     <div class="row" style="margin-top:10px"><button class="b" id="fxNone">Bỏ chọn hiệu ứng</button><button class="b d" id="fxClear">Xoá mọi hiệu ứng</button></div>
+  </section>
+
+  <section id="sizes">
+    <p class="hint">Chỉnh cỡ cho <b>tất cả</b>, cho <b>cả một loài</b>, hoặc bấm ▸ để mở và chỉnh <b>từng con</b> (rê chuột vào dòng nào thì con đó được khoanh vàng trên màn hình). Mẹo: <b>lăn chuột ngay trên con vật</b> để phóng to / thu nhỏ riêng con đó. Cỡ cho con sắp thả chọn ở tab <i>Thả con vật</i>.</p>
+    <div id="sizeList"></div>
   </section>
 
   <section id="custom">
@@ -126,7 +136,7 @@
 
   <section id="general">
     <label class="f"><span>Cỡ màn hình (inch, đường chéo)<small>để con vật đúng kích thước ngoài đời</small></span><input type="number" id="gInches" min="10" max="100" step="0.1"></label>
-    <label class="f"><span>Phóng to so với thật <b id="gSizeV"></b></span><input type="range" id="gSize" min="0.4" max="5" step="0.05"></label>
+    <label class="f"><span>Hệ số hiệu chỉnh chung <b id="gSizeV"></b><small>chỉ dùng khi mọi thứ lệch so với kích thước thật</small></span><input type="range" id="gSize" min="0.4" max="5" step="0.05"></label>
     <label class="f"><span>Nhân tốc độ <b id="gSpeedV"></b></span><input type="range" id="gSpeed" min="0.2" max="3" step="0.1"></label>
     <label class="f"><span>Bò theo con trỏ chuột</span><input type="checkbox" id="gFollow"></label>
     <label class="f"><span>Gián / ruồi / nhện sợ chuột</span><input type="checkbox" id="gFear"></label>
@@ -160,7 +170,7 @@
   <section id="help" class="help">
     <h2>Điều khiển app ở đâu?</h2>
     <ul>
-      <li><b>Thanh điều khiển nổi</b> ở cạnh dưới màn hình: Thả con vật, Nhân vật, Hiệu ứng, Ẩn bọ, Dừng, Theo chuột, Dọn, Nhỏ / To, Tự ẩn, Ẩn thanh, Cài đặt, Hướng dẫn, Tắt. Giữ chỗ trống trên thanh để <b>kéo đi bất cứ đâu</b>, bấm con kiến 🐜 để <b>thu gọn</b> thành một nút tròn.</li>
+      <li><b>Thanh điều khiển nổi</b> ở cạnh dưới màn hình: Thả con vật, Nhân vật, Hiệu ứng, Ẩn bọ, Dừng, Theo chuột, Dọn, Cỡ, Tự ẩn, Ẩn thanh, Cài đặt, Hướng dẫn, Tắt. Giữ chỗ trống trên thanh để <b>kéo đi bất cứ đâu</b>, bấm con kiến 🐜 để <b>thu gọn</b> thành một nút tròn.</li>
       <li><b>Biểu tượng con kiến ở khay hệ thống</b> (góc phải thanh taskbar, có thể nằm trong mũi tên ˄): bấm trái mở Cài đặt, bấm phải mở menu.</li>
       <li><b>Mở lại app sau khi đã tắt</b>: Start Menu → <i>Bo Man Hinh</i>, biểu tượng ngoài Desktop, hoặc phím <kbd>Ctrl+Alt+Shift+B</kbd>.</li>
       <li><b>Hiệu ứng hỏng màn</b> (vỡ kính, sọc ngang/dọc, loang nước, mực tràn, điểm chết, nhiễu): bấm <b>💥 Hiệu ứng</b> trên thanh, chọn loại, rồi <b>bấm chuột</b> vào chỗ muốn đặt (chuột phải hoặc Esc để thôi). Xoá bằng nút Dọn hoặc trong menu Hiệu ứng.</li>
@@ -188,7 +198,7 @@
       <li>Bấm <b>Tạo nhân vật</b>: nhân vật được lưu và thả ngay lên màn hình. Lần sau thả bằng nút <b>＋ Thả</b> trên thanh hoặc <kbd>Ctrl+Alt+C</kbd>.</li>
     </ol>
     <h2>Kích thước giống thật</h2>
-    <p class="hint">Vào <i>Cài đặt chung</i> nhập đúng cỡ màn hình (inch, đường chéo). Kiến đen thật dài 4 mm, gián Đức 13 mm… app tự quy đổi ra điểm ảnh. Muốn to hơn thật thì kéo thanh “Phóng to so với thật”.</p>
+    <p class="hint">Vào <i>Cài đặt chung</i> nhập đúng cỡ màn hình (inch, đường chéo). Kiến đen thật dài 4 mm, gián Đức 13 mm… app tự quy đổi ra điểm ảnh. Muốn con nào to, nhỏ thì chọn cỡ khi thả, ở tab <i>Cỡ từng con</i>, hoặc lăn chuột trên con đó.</p>
     <h2>Phím tắt</h2>
     <p class="hint">Xem và đổi ở tab <i>Phím tắt</i>.</p>
   </section>

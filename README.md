@@ -1,6 +1,6 @@
 # Bọ Màn Hình 🐜
 
-Côn trùng giả lập bò trên màn hình Windows, đúng kích thước và tốc độ ngoài đời: kiến, gián, ruồi, nhện, bọ rùa, châu chấu, bọ ngựa, chuồn chuồn, bướm đêm, giọt nước, nước loang trong màn. Thêm hiệu ứng "màn hình hỏng" (vỡ kính, sọc, loang mực) và nhân vật tự tạo từ ảnh, kể cả dựng 3D bằng AI.
+Côn trùng giả lập bò trên màn hình Windows, đúng kích thước và tốc độ ngoài đời: kiến, gián, ruồi, nhện, bọ rùa, châu chấu, bọ ngựa, chuồn chuồn, bướm đêm, rết, muỗi, dế, bọ cánh cứng, giọt nước, nước loang trong màn. Thêm hiệu ứng "màn hình hỏng" (vỡ kính, sọc, loang mực) và nhân vật tự tạo từ ảnh, kể cả dựng 3D bằng AI.
 
 > **Phần mềm phi thương mại**, làm ra để **trêu bạn bè, vui chơi và học tập** (mô phỏng chuyển động, đồ hoạ, Electron, three.js). Không bán, không dùng cho mục đích thương mại. Xem [LICENSE](LICENSE).
 >
@@ -28,7 +28,7 @@ Yêu cầu: Windows 10/11 64-bit. Hiệu ứng 3D cần card đồ hoạ hỗ tr
   - **＋ Thả**: chọn loài hoặc nhân vật
   - **★ Nhân vật**, **💥 Hiệu ứng**
   - **Ẩn bọ**, **Dừng**, **Theo chuột**, **Dọn**
-  - **➖ Nhỏ / ➕ To**: chỉnh cỡ con vật
+  - **📏 Cỡ**: chỉnh cỡ từng con, cả loài hoặc tất cả
   - **📌 Tự ẩn**: thanh thu vào mép màn hình, rê chuột sát mép đó để gọi lại
   - **✕ Ẩn thanh**: ẩn hẳn (Ctrl+Alt+H để hiện)
   - **Cài đặt**, **Hướng dẫn**, **Tắt**
@@ -50,6 +50,12 @@ Cửa sổ phủ trong suốt và luôn nằm trên cùng. Chuột vẫn bấm x
 | Kéo, vung rồi thả | ném con vật đi; tiếp đất xong nó bỏ chạy |
 | Nhấp vào giọt nước | giọt văng tung toé |
 | Kéo giọt nước | kéo giọt đi, để lại vệt |
+
+## Chỉnh cỡ
+
+- **Khi thả:** chọn cỡ (%) trên thẻ của từng loài ở tab *Thả con vật*. Menu **＋ Thả** và phím tắt cũng dùng cỡ này.
+- **Đang trên màn hình:** tab **Cỡ từng con** cho chỉnh tất cả, cả loài hoặc từng con.
+- **Nhanh nhất:** lăn chuột ngay trên con vật.
 
 ## Hiệu ứng hỏng màn hình
 
@@ -96,7 +102,11 @@ Nút **Dọn** xoá hết mọi thứ trên màn.
 | Ruồi nhà | 7 mm | bò, bay 0.5–1.4 m/s, đứng chà chân |
 | Bọ rùa | 7 mm | 8–18 mm/s |
 | Nhện nhà | thân 9 mm | lao nhanh rồi đứng im |
-| Gián ta | 28 mm | chạy ~0.8 m/s |
+| Gián Việt Nam | 35 mm | chạy ~0.9 m/s |
+| Rết | 80 mm | bò uốn lượn, chân đạp theo sóng |
+| Muỗi vằn | 7 mm | lượn quanh con trỏ rồi đậu |
+| Dế | 24 mm | búng nhảy, thỉnh thoảng gáy |
+| Bọ cánh cứng | 40 mm | đi chậm, 4 mẫu (kiến vương, cánh cam…) |
 | Gián đen con | 8 mm | chạy ~25 cm/s |
 | Châu chấu | 40 mm | đi chậm, búng nhảy xa |
 | Bọ ngựa | 60 mm | đi lắc lư, quay đầu nhìn con trỏ |

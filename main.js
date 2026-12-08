@@ -37,9 +37,10 @@ const DEFAULT_CONFIG = {
   spawnFrom: 'edge',          // edge | random | cursor
   rain: false,                // giọt nước tự xuất hiện
   maxCreatures: 600,
-  configVersion: 2,
+  configVersion: 3,
   startupSpawn: { ant: 3 },
-  spawnCount: { ant: 10, redant: 15, roach: 1, bigroach: 1, fly: 1, ladybug: 1, spider: 1, drop: 3, leak: 1, taroach: 1, blacknymph: 3, grasshopper: 1, mantis: 1, dragonfly: 1, moth: 2 },
+  spawnCount: { ant: 10, redant: 15, roach: 1, bigroach: 1, fly: 1, ladybug: 1, spider: 1, drop: 3, leak: 1, taroach: 1, blacknymph: 3, grasshopper: 1, mantis: 1, dragonfly: 1, moth: 2, centipede: 1, mosquito: 2, cricket: 2, beetle: 1 },
+  spawnSize: {},               // cỡ (hệ số) cho con mới thả, theo từng loài
   variants: {},                // mẫu màu chọn cho từng loài (-1 hoặc không có = ngẫu nhiên)
   launchAtLogin: false,
   showBar: true,              // thanh điều khiển nổi trên màn hình
@@ -87,6 +88,7 @@ function loadConfig() {
     const raw = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
     const c = merge(DEFAULT_CONFIG, raw);
     if (!raw.configVersion) c.startupSpawn = { ant: 3 }; // bản cũ thả sẵn 6 kiến
+    if (!(raw.configVersion >= 3)) c.sizeScale = 1; // cỡ giờ chỉnh riêng từng con, bỏ hệ số chung đã chỉnh bằng nút cũ
     c.configVersion = DEFAULT_CONFIG.configVersion;
     c.effectTool = null; // không khởi động trong chế độ đặt hiệu ứng (sẽ chiếm chuột)
     return c;
@@ -403,8 +405,9 @@ function spawnMenuTemplate() {
     sp('ant', 'Kiến đen'), sp('redant', 'Kiến lửa siêu nhỏ'), sp('roach', 'Gián Đức'),
     sp('bigroach', 'Gián Mỹ (to)'), sp('fly', 'Ruồi nhà'), sp('ladybug', 'Bọ rùa'),
     sp('spider', 'Nhện nhà'), { type: 'separator' },
-    sp('taroach', 'Gián ta (cánh nâu sẫm)'), sp('blacknymph', 'Gián đen con'), sp('grasshopper', 'Châu chấu'),
-    sp('mantis', 'Bọ ngựa'), sp('dragonfly', 'Chuồn chuồn'), sp('moth', 'Bướm đêm'), { type: 'separator' }, sp('drop', 'Giọt nước trên kính'),
+    sp('taroach', 'Gián Việt Nam (cánh đen)'), sp('blacknymph', 'Gián đen con'), sp('grasshopper', 'Châu chấu'),
+    sp('mantis', 'Bọ ngựa'), sp('dragonfly', 'Chuồn chuồn'), sp('moth', 'Bướm đêm'),
+    sp('centipede', 'Rết'), sp('mosquito', 'Muỗi vằn'), sp('cricket', 'Dế'), sp('beetle', 'Bọ cánh cứng'), { type: 'separator' }, sp('drop', 'Giọt nước trên kính'),
     sp('leak', 'Nước loang trong màn hình'),
     { type: 'separator' },
     ...config.customCreatures.map(c => ({
@@ -443,6 +446,7 @@ function refreshTray() {
     { label: 'Bò theo con trỏ chuột', type: 'checkbox', checked: !!config.followCursor, click: toggleFollow },
     { label: 'Tạm dừng', type: 'checkbox', checked: paused, click: togglePause },
     { label: hidden ? 'Hiện lại' : 'Ẩn tất cả', click: toggleVisible },
+    { label: 'Chỉnh cỡ / xoá từng con…', click: () => openSettings('sizes') },
     { label: 'Dọn sạch màn hình', click: () => sendAll('cmd', { type: 'clear' }) },
     { type: 'separator' },
     { label: 'Cài đặt…', click: () => openSettings() },
@@ -463,6 +467,14 @@ ipcMain.on('bar:fit', (_e, width) => {
 ipcMain.on('bar:collapse', (_e, v) => setConfig({ barCollapsed: !!v }));
 
 // ---------- IPC ----------
+ipcMain.handle('creatures:list', async () => {
+  const lists = await Promise.all([...overlays.values()].filter(w => !w.isDestroyed())
+    .map(w => w.webContents.executeJavaScript('window.__list ? window.__list() : []').catch(() => [])));
+  return lists.flat();
+});
+ipcMain.on('creatures:op', (_e, op) => {
+  for (const w of overlays.values()) if (!w.isDestroyed()) w.webContents.send('cmd', { ...op, type: 'creature-op' });
+});
 ipcMain.handle('config:get', () => config);
 ipcMain.handle('config:set', (_e, partial) => { setConfig(partial); return config; });
 ipcMain.handle('hotkeys:status', () => hotkeyStatus);

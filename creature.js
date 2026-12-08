@@ -6,8 +6,10 @@ const wrap = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TA
 const LIGHT = [-0.55, -0.8]; // ánh sáng từ góc trên-trái màn hình
 
 export class Creature {
+  static nextId = 0;
   constructor(world, spec, key, x, y, h) {
     this.world = world; this.spec = spec; this.key = key;
+    this.scale = 1; this.id = ++Creature.nextId; this.travel = 0; this.trail = null; // scale: cỡ riêng của con này
     this.x = x; this.y = y; this.h = h;
     this.speed = 0; this.tgt = 0; this.turnVel = 0;
     this.state = 'walk'; this.timer = rand(...spec.walkTime);
@@ -31,10 +33,63 @@ export class Creature {
     if (i == null || i < 0 || i >= v.length) i = Math.floor(this.seed * v.length) % v.length;
     return v[i];
   }
-  get pxLen() { return this.spec.length * this.world.ppm; }
+  get ppm() { return this.world.ppm * this.scale; } // điểm ảnh / mm của riêng con này
+  get pxLen() { return this.spec.length * this.ppm; }
+  setScale(v) {
+    this.scale = clamp(v, 0.25, 8);
+    this.trail = null;
+    if (!this.dead) this.resetLegs();
+  }
+  // ---------- thân dài (rết): lưu vệt đầu đã đi để các đốt bò theo ----------
+  initTrail() {
+    const L = this.pxLen * 1.1;
+    this.trail = [];
+    for (let d = 0; d <= L; d += 3) this.trail.push([this.x - Math.cos(this.h) * d, this.y - Math.sin(this.h) * d]);
+  }
+  updateTrail() {
+    if (!this.trail) this.initTrail();
+    const head = this.trail[0], d = Math.hypot(this.x - head[0], this.y - head[1]);
+    if (d < 2.5) return;
+    this.travel += d;
+    this.trail.unshift([this.x, this.y]);
+    let len = 0;
+    for (let i = 1; i < this.trail.length; i++) {
+      len += Math.hypot(this.trail[i][0] - this.trail[i - 1][0], this.trail[i][1] - this.trail[i - 1][1]);
+      if (len > this.pxLen * 1.15) { this.trail.length = i + 1; break; }
+    }
+  }
+  // n điểm cách đều "gap" px dọc theo vệt: [x, y, hướng]
+  segments(n, gap) {
+    if (!this.trail) this.initTrail();
+    const out = [[this.x, this.y, this.h]];
+    let px = this.x, py = this.y, need = gap, ang = this.h;
+    for (let i = 0; i < this.trail.length && out.length < n; i++) {
+      const [qx, qy] = this.trail[i];
+      let d = Math.hypot(qx - px, qy - py);
+      while (d >= need && out.length < n) {
+        const k = need / d;
+        ang = Math.atan2(py - qy, px - qx);
+        px += (qx - px) * k; py += (qy - py) * k; d -= need; need = gap;
+        out.push([px, py, ang]);
+      }
+      need -= d; px = qx; py = qy;
+    }
+    while (out.length < n) { px -= Math.cos(ang) * gap; py -= Math.sin(ang) * gap; out.push([px, py, ang]); }
+    return out;
+  }
+  hits(x, y) { // khoảng cách bắt chuột; Infinity nếu trượt
+    if (this.spec.worm) {
+      const r = Math.max(8, this.pxLen * 0.05 + 4);
+      let best = Infinity;
+      for (const p of this.segments(23, this.pxLen / 22)) best = Math.min(best, Math.hypot(p[0] - x, p[1] - y));
+      return best < r ? best : Infinity;
+    }
+    const d = Math.hypot(this.x - x, this.y - y);
+    return d < this.hitRadius() ? d : Infinity;
+  }
 
   toWorld(bx, by) { // bx,by tính bằng mm theo khung thân
-    const p = this.world.ppm, c = Math.cos(this.h), s = Math.sin(this.h);
+    const p = this.ppm, c = Math.cos(this.h), s = Math.sin(this.h);
     return [this.x + (c * bx - s * by) * p, this.y + (s * bx + c * by) * p];
   }
   resetLegs() {
@@ -49,6 +104,10 @@ export class Creature {
 
   // ---------- hành vi ----------
   update(dt) {
+    this.step(dt);
+    if (this.spec.worm && !this.dead) this.updateTrail();
+  }
+  step(dt) {
     const W = this.world, sp = this.spec, cfg = W.cfg;
     this.t += dt;
     if (this.dead) { this.deadAge += dt; this.twitch(dt); return; }
@@ -100,6 +159,7 @@ export class Creature {
         }
       } else if (this.state === 'pause') {
         this.tgt = 0;
+        if (sp.chirps && Math.random() < dt * 0.12) W.sound.chirp();
         if (this.timer <= 0) { this.state = 'walk'; this.cruise = this.pickCruise(); this.timer = rand(...sp.walkTime); this.groomMode = 0; this.h += gauss() * 0.8; }
       } else if (this.state === 'run') {
         this.tgt = sp.run;
@@ -159,12 +219,15 @@ export class Creature {
       if (tx > 30 && ty > 30 && tx < W.w - 30 && ty < W.h - 30) break;
     }
     if (W.cfg.followCursor && W.cursor.inside) { tx = W.cursor.x + this.followOff[0] * ppm; ty = W.cursor.y + this.followOff[1] * ppm; }
+    if (!from && this.spec.attracted && !W.cfg.followCursor) [tx, ty] = this.newFlyTarget();
     this.flyTarget = [clamp(tx, 30, W.w - 30), clamp(ty, 30, W.h - 30)];
-    if (!this.spec.flyStyle) W.sound.buzzStart(this);
+    if (!this.spec.flyStyle || this.spec.buzzFreq) W.sound.buzzStart(this);
   }
   newFlyTarget() {
     const W = this.world, ppm = W.ppm;
     if (W.cfg.followCursor && W.cursor.inside) return [W.cursor.x + this.followOff[0] * ppm, W.cursor.y + this.followOff[1] * ppm];
+    if (this.spec.attracted && W.cursor.inside && Math.random() < this.spec.attracted) // muỗi lượn quanh "con mồi"
+      return [W.cursor.x + rand(-12, 12) * ppm, W.cursor.y + rand(-12, 12) * ppm];
     return [rand(0.06, 0.94) * W.w, rand(0.06, 0.94) * W.h];
   }
   // ---------- nhảy (châu chấu) ----------
@@ -277,7 +340,7 @@ export class Creature {
       const d = Math.hypot(ix - g.fx, iy - g.fy);
       // chân bị kéo quá tầm -> bước gấp
       const [hx, hy] = this.toWorld(g.hip[0] * L, g.hip[1] * L);
-      const over = Math.hypot(g.fx - hx, g.fy - hy) > (g.a + g.b) * L * W.ppm * 1.02;
+      const over = Math.hypot(g.fx - hx, g.fy - hy) > (g.a + g.b) * L * this.ppm * 1.02;
       if (d > thr * 2.6 || over) { this.startSwing(g, vpx, thr); anySwing = true; continue; }
       if (d > thr && d > worst[g.g]) worst[g.g] = d;
     }
@@ -339,13 +402,14 @@ export class Creature {
 
   // ---------- vẽ ----------
   draw(ctx) {
-    const W = this.world, sp = this.spec, ppm = W.ppm;
+    const W = this.world, sp = this.spec, ppm = this.ppm;
     const lift = 1 + this.alt * 0.45;
     const c = Math.cos(-this.h), s = Math.sin(-this.h);
     const light = [c * LIGHT[0] - s * LIGHT[1], s * LIGHT[0] + c * LIGHT[1]];
     let fade = 1;
     if (this.dead && W.cfg.splatSeconds > 0) fade = clamp((W.cfg.splatSeconds + 2 - this.deadAge) / 2, 0, 1);
     ctx.globalAlpha = fade;
+    if (sp.drawWorld) { sp.drawWorld(ctx, this, fade); ctx.globalAlpha = 1; return; }
 
     // bóng đổ mềm
     const sh = (sp.shadow * 0.35 + this.alt * 22) * ppm;
@@ -396,7 +460,7 @@ export class Creature {
   }
 
   drawLegs(ctx, lift) {
-    const sp = this.spec, L = this.L, ppm = this.world.ppm;
+    const sp = this.spec, L = this.L, ppm = this.ppm;
     const lw = Math.max(0.55, sp.legW * ppm);
     ctx.strokeStyle = (this.col && this.col.leg) || sp.legColor; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     if (lw < 1.1) ctx.globalAlpha *= 0.9;
@@ -427,6 +491,14 @@ export class Creature {
       const tx = fx + (fx - kx) / b * L * ppm * 0.06, ty = fy + (fy - ky) / b * L * ppm * 0.06;
       ctx.lineTo(tx, ty);
       ctx.stroke();
+      if (sp.spiny && lw > 1) { // gai nhọn dọc ống chân
+        ctx.lineWidth = Math.max(0.5, lw * 0.3);
+        const ux = (fx - kx) / b, uy = (fy - ky) / b;
+        for (let i = 1; i < 6; i++) {
+          const px = kx + (fx - kx) * i / 6.5, py = ky + (fy - ky) * i / 6.5, s = (i % 2 ? 1 : -1);
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (-uy * s * 2.1 + ux * 1.5) * lw, py + (ux * s * 2.1 + uy * 1.5) * lw); ctx.stroke();
+        }
+      }
       if (sp.hairy && lw > 1.2) {
         ctx.lineWidth = lw * 0.25; ctx.globalAlpha *= 0.6;
         for (let i = 1; i < 5; i++) {

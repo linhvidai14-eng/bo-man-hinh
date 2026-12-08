@@ -71,6 +71,26 @@ export const LAYOUT = {
     { hip: [0.10, 0.08], rest: [0.08, 0.40] },
     { hip: [0.02, 0.08], rest: [-0.30, 0.34] },
   ]),
+  roachvn: legsFrom([
+    { hip: [0.31, 0.12], rest: [0.36, 0.43] },
+    { hip: [0.17, 0.17], rest: [-0.03, 0.53] },
+    { hip: [-0.06, 0.18], rest: [-0.52, 0.40], reach: 1.18 },
+  ]),
+  mosquito: legsFrom([
+    { hip: [0.16, 0.06], rest: [0.66, 0.55], femur: 0.5 },
+    { hip: [0.10, 0.07], rest: [0.08, 0.80], femur: 0.5 },
+    { hip: [0.03, 0.06], rest: [-0.80, 0.62], femur: 0.5 },
+  ]),
+  cricket: legsFrom([
+    { hip: [0.25, 0.09], rest: [0.46, 0.30] },
+    { hip: [0.14, 0.11], rest: [0.08, 0.38] },
+    { hip: [-0.04, 0.12], rest: [-0.46, 0.34], reach: 1.5, femur: 0.52 },
+  ]),
+  beetle: legsFrom([
+    { hip: [0.22, 0.12], rest: [0.46, 0.36] },
+    { hip: [0.05, 0.15], rest: [0.00, 0.48] },
+    { hip: [-0.10, 0.15], rest: [-0.44, 0.40] },
+  ]),
   quad: legsFrom([
     { hip: [0.15, 0.12], rest: [0.40, 0.42] },
     { hip: [-0.15, 0.12], rest: [-0.40, 0.42] },
@@ -517,17 +537,7 @@ export const VARIANTS = {
   ],
 };
 
-const ROACH_VN = { dark: '#140602', belly: '#2e1006', wingIn: '#5e2410', wing: '#451708', wingEdge: '#240a02', pronHi: '#8a4a28', pron: '#4a1c0a', pronEdge: '#240a02', pronCenter: '#2a0c04', head: '#3a1406' };
-
 Object.assign(SPECIES, {
-  taroach: {
-    name: 'Gián ta (cánh nâu sẫm)', length: 28, layout: 'roach', walk: [50, 170], run: 800, accel: 4500,
-    turnJitter: 2.2, turnRate: 9, pauseRate: 0.42, pause: [1, 7], walkTime: [0.4, 2],
-    stepThr: 0.2, swing: 0.03, legW: 0.48, legColor: '#2e0e04', fearR: 100, flee: 'run', hairy: true,
-    shadow: 1.8, splat: ['rgba(235,225,180,0.9)', 'rgba(90,45,15,0.8)'], hitPad: 2,
-    draw(ctx, c, light) { drawRoach(ctx, c, light, ROACH_VN); },
-    antenna(ctx, c) { antennaLong(ctx, c, '#2a0e04', 1.15, 0.5, 0.2); },
-  },
   blacknymph: {
     name: 'Gián đen con', length: 8, layout: 'roach', walk: [30, 90], run: 250, accel: 2000,
     turnJitter: 4, turnRate: 12, pauseRate: 0.45, pause: [0.4, 3], walkTime: [0.3, 1.8],
@@ -569,6 +579,258 @@ Object.assign(SPECIES, {
   },
 });
 SPECIES.ladybug.variants = VARIANTS.ladybug;
+
+// ===== Gián Việt Nam: khiên ngực cam hai đốm đen, cánh dài nâu đen bóng, đuôi cánh vàng nhạt =====
+function drawRoachVN(ctx, c, light) {
+  const k = c.spec.length / 100; ctx.scale(k, k); // toạ độ theo % chiều dài thân
+  // gai đuôi + bụng lộ dưới đuôi cánh
+  ctx.strokeStyle = '#8a3a0c'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  for (const s of [1, -1]) { ctx.beginPath(); ctx.moveTo(-45, s * 7); ctx.quadraticCurveTo(-49, s * 11, -52, s * 9.5); ctx.stroke(); }
+  ell(ctx, -24, 0, 21, 13, light, '#7a2c0c', '#4a1606', '#1c0602');
+  // hai cánh
+  const wing = (s) => {
+    ctx.beginPath();
+    ctx.moveTo(29, s * 1);
+    ctx.bezierCurveTo(31, s * 13, 24, s * 17.5, 12, s * 19);
+    ctx.bezierCurveTo(-8, s * 21, -32, s * 17, -45, s * 9);
+    ctx.bezierCurveTo(-52, s * 4, -50, -s * 1, -44, -s * 2);
+    ctx.bezierCurveTo(-20, -s * 4, 10, -s * 2, 29, s * 1);
+    ctx.closePath();
+  };
+  for (const s of [-1, 1]) {
+    const g = ctx.createLinearGradient(30, 0, -52, 0);
+    g.addColorStop(0, '#2a100c'); g.addColorStop(0.45, '#1a0a0a'); g.addColorStop(0.72, '#3a140a');
+    g.addColorStop(0.86, '#8a3a10'); g.addColorStop(0.93, '#d29a4a'); g.addColorStop(1, '#ecd29a');
+    ctx.save(); ctx.globalAlpha *= s > 0 ? 0.93 : 1; ctx.fillStyle = g; wing(s); ctx.fill(); ctx.restore();
+    ctx.save(); wing(s); ctx.clip();
+    // mép cánh ửng nâu đỏ
+    const e = ctx.createLinearGradient(0, 0, 0, s * 20);
+    e.addColorStop(0.5, 'rgba(140,50,20,0)'); e.addColorStop(1, 'rgba(160,70,30,0.55)');
+    ctx.fillStyle = e; ctx.fillRect(-55, -24, 90, 48);
+    // gân dọc và gân nhánh xiên
+    ctx.lineWidth = 0.35; ctx.strokeStyle = s > 0 ? 'rgba(215,200,200,0.38)' : 'rgba(200,180,175,0.2)';
+    for (let i = 1; i <= 6; i++) {
+      ctx.beginPath(); ctx.moveTo(27, s * i * 1.1); ctx.bezierCurveTo(10, s * i * 3.1, -20, s * i * 3.0, -46, s * i * 1.2); ctx.stroke();
+    }
+    ctx.lineWidth = 0.25;
+    for (let x = 18; x > -40; x -= 4.2) { ctx.beginPath(); ctx.moveTo(x, s * 3); ctx.quadraticCurveTo(x - 6, s * 9, x - 13, s * 19); ctx.stroke(); }
+    ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(230,215,210,0.45)'; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.moveTo(26, 0.5); ctx.bezierCurveTo(8, 3.5, -10, -2, -42, -1); ctx.stroke();
+  // vệt bóng loáng trên cánh
+  ctx.save(); ctx.globalAlpha *= 0.55; spec(ctx, 0, 0, 34, 17, light, 0.3); ctx.restore();
+  // đầu đen thò ra trước khiên
+  ell(ctx, 46, 0, 5.2, 6.4, light, '#6a4030', '#240c06', '#0a0302');
+  spec(ctx, 46, 0, 5.2, 6.4, light, 0.5);
+  // khiên ngực: hình chuông, cam, viền sẫm, hai đốm đen
+  const shield = () => {
+    ctx.beginPath();
+    ctx.moveTo(46, 0);
+    ctx.bezierCurveTo(46.5, 11, 41, 15.5, 32, 16);
+    ctx.bezierCurveTo(26, 16.5, 25, 8, 25.5, 0);
+    ctx.bezierCurveTo(25, -8, 26, -16.5, 32, -16);
+    ctx.bezierCurveTo(41, -15.5, 46.5, -11, 46, 0);
+    ctx.closePath();
+  };
+  const g = ctx.createRadialGradient(37 + light[0] * 6, light[1] * 6, 1, 36, 0, 19);
+  g.addColorStop(0, '#ffb446'); g.addColorStop(0.55, '#e8730f'); g.addColorStop(0.85, '#b04206'); g.addColorStop(1, '#4a1402');
+  ctx.fillStyle = g; shield(); ctx.fill();
+  ctx.save(); shield(); ctx.clip();
+  for (const s of [1, -1]) {
+    const d = ctx.createRadialGradient(36.5, s * 6, 0.5, 36.5, s * 6, 5.4);
+    d.addColorStop(0, '#120504'); d.addColorStop(0.62, 'rgba(30,8,4,0.95)'); d.addColorStop(1, 'rgba(90,30,5,0)');
+    ctx.fillStyle = d; ctx.beginPath(); ctx.ellipse(36.5, s * 6, 5.6, 4.2, s * 0.3, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(70,20,3,0.85)'; ctx.lineWidth = 0.8; shield(); ctx.stroke();
+  spec(ctx, 37, 0, 9, 14, light, 0.25);
+}
+
+// ===== Rết: thân nhiều đốt đi theo vệt đầu, chân đạp theo sóng =====
+function drawCentipede(ctx, c, fade) {
+  const col = c.col, N = 21, gap = c.pxLen / (N + 1);
+  const pts = c.segments(N + 2, gap);
+  const flail = c.state === 'dragged' || c.state === 'thrown';
+  const phase = flail ? c.t * 22 : c.travel / (gap * 1.1);
+  // uốn lượn ngang
+  const body = pts.map((p, i) => {
+    const w = c.dead ? 0 : Math.sin(phase * 0.55 - i * 0.55) * gap * 0.28 * Math.min(1, i / 4);
+    return [p[0] - Math.sin(p[2]) * w, p[1] + Math.cos(p[2]) * w, p[2]];
+  });
+  ctx.save(); ctx.globalAlpha = fade; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (!c.dead) { ctx.fillStyle = 'rgba(0,0,0,0.13)'; for (const [x, y] of body) { ctx.beginPath(); ctx.arc(x + gap * 0.35, y + gap * 0.6, gap * 0.85, 0, TAU); ctx.fill(); } }
+  else { ctx.fillStyle = c.spec.splat[0]; for (let i = 1; i < body.length; i += 3) { ctx.beginPath(); ctx.ellipse(body[i][0], body[i][1], gap * 1.6, gap * 1.0, body[i][2] + i, 0, TAU); ctx.fill(); } }
+  // chân
+  ctx.strokeStyle = col.leg;
+  for (let i = 1; i < N; i++) {
+    const [x, y, h] = body[i];
+    for (const s of [1, -1]) {
+      const swing = c.dead ? Math.sin(i * 7.3 + s) * 0.6 : Math.sin(phase - i * 0.8 + (s > 0 ? 0 : Math.PI)) * 0.45;
+      const long = i > N - 3 ? 1.5 : 1;
+      const a1 = h + s * (Math.PI / 2 - 0.1) - s * swing * 0.6, a2 = h + s * (Math.PI / 2 + 0.45 + (i / N - 0.5)) - s * swing;
+      const kx = x + Math.cos(a1) * gap * 1.15, ky = y + Math.sin(a1) * gap * 1.15;
+      ctx.lineWidth = gap * 0.24; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(kx, ky); ctx.stroke();
+      ctx.lineWidth = gap * 0.14; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(kx + Math.cos(a2) * gap * 1.25 * long, ky + Math.sin(a2) * gap * 1.25 * long); ctx.stroke();
+    }
+  }
+  // đốt thân, vẽ từ đuôi lên đầu
+  for (let i = N; i >= 1; i--) {
+    const [x, y, h] = body[i];
+    const w = gap * (0.95 - Math.max(0, i - N + 5) * 0.08) * (c.dead ? 1.35 : 1);
+    const g = ctx.createRadialGradient(x - w * 0.3, y - w * 0.4, 0, x, y, w);
+    g.addColorStop(0, col.hi); g.addColorStop(0.5, i % 2 ? col.base : col.mid); g.addColorStop(1, col.dark);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, gap * 0.68, w, h, 0, TAU); ctx.fill();
+  }
+  // đuôi: đôi chân dài; đầu: đầu tròn, càng nọc, râu
+  const t = body[N], hd = body[0];
+  ctx.strokeStyle = col.leg; ctx.lineWidth = gap * 0.28;
+  for (const s of [1, -1]) {
+    ctx.beginPath(); ctx.moveTo(t[0], t[1]);
+    ctx.quadraticCurveTo(t[0] - Math.cos(t[2] - s * 0.8) * gap * 2, t[1] - Math.sin(t[2] - s * 0.8) * gap * 2, t[0] - Math.cos(t[2] - s * 0.35) * gap * 3.6, t[1] - Math.sin(t[2] - s * 0.35) * gap * 3.6);
+    ctx.stroke();
+  }
+  ctx.translate(hd[0], hd[1]); ctx.rotate(hd[2]);
+  ctx.strokeStyle = col.dark; ctx.lineWidth = gap * 0.35;
+  for (const s of [1, -1]) { ctx.beginPath(); ctx.moveTo(0, s * gap * 0.7); ctx.quadraticCurveTo(gap * 1.5, s * gap * 1.1, gap * 1.4, s * gap * 0.2); ctx.stroke(); }
+  const hg = ctx.createRadialGradient(-gap * 0.3, -gap * 0.3, 0, 0, 0, gap);
+  hg.addColorStop(0, col.hi); hg.addColorStop(0.55, col.head); hg.addColorStop(1, col.dark);
+  ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(0, 0, gap * 0.9, gap * 0.95, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = col.leg; ctx.lineWidth = gap * 0.18;
+  for (const s of [1, -1]) { const w = Math.sin(c.t * 6 + s * 2) * gap; ctx.beginPath(); ctx.moveTo(gap * 0.6, s * gap * 0.4); ctx.quadraticCurveTo(gap * 3, s * gap * 1.4 + w * 0.4, gap * 4.8, s * gap * 2.6 + w); ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawMosquito(ctx, c, light) {
+  const k = c.spec.length / 7; ctx.scale(k, k);
+  const flying = c.alt > 0.05;
+  for (const s of [1, -1]) for (let g = 0; g < (flying ? 3 : 1); g++) {
+    ctx.save(); ctx.translate(0.5, s * 0.3);
+    ctx.rotate(s * (flying ? 1.45 + Math.sin(c.t * 60 + g * 2.1) * 0.45 : 2.93));
+    ctx.globalAlpha *= flying ? 0.3 : 0.75;
+    ctx.fillStyle = 'rgba(190,200,210,0.55)'; ctx.beginPath(); ctx.ellipse(2.4, 0, 2.5, 0.55, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,60,65,0.6)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(4.8, 0); ctx.stroke();
+    ctx.restore();
+  }
+  ell(ctx, -1.6, 0, 2.0, 0.55, light, '#6a625a', '#1c1814', '#050403');
+  ctx.strokeStyle = '#e8e4da'; ctx.lineWidth = 0.2;
+  for (const x of [-2.9, -2.1, -1.3, -0.5]) { ctx.beginPath(); ctx.moveTo(x, -0.4); ctx.lineTo(x, 0.4); ctx.stroke(); }
+  ell(ctx, 0.75, 0, 0.9, 0.72, light, '#6a625a', '#201a16', '#050403');
+  ctx.beginPath(); ctx.lineWidth = 0.12; ctx.moveTo(0.1, 0); ctx.lineTo(1.5, 0); ctx.stroke();
+  ell(ctx, 1.85, 0, 0.5, 0.52, light, '#555', '#151210', '#000');
+  ctx.strokeStyle = '#17120e'; ctx.lineCap = 'round';
+  ctx.lineWidth = 0.14; ctx.beginPath(); ctx.moveTo(2.2, 0); ctx.lineTo(4.4, 0); ctx.stroke(); // vòi
+  ctx.lineWidth = 0.07;
+  for (const s of [1, -1]) { ctx.beginPath(); ctx.moveTo(2.1, s * 0.3); ctx.quadraticCurveTo(3.1, s * 1.0, 3.8, s * 1.5); ctx.stroke(); }
+}
+
+function drawCricket(ctx, c, light) {
+  const col = c.col, k = c.spec.length / 24; ctx.scale(k, k);
+  ctx.strokeStyle = col.dark; ctx.lineCap = 'round'; ctx.lineWidth = 0.45;
+  for (const s of [1, -1]) { ctx.beginPath(); ctx.moveTo(-10, s * 1.6); ctx.quadraticCurveTo(-13, s * 3, -17, s * 3.6); ctx.stroke(); }
+  ell(ctx, -6.5, 0, 6, 3.7, light, col.hi, col.base, col.dark);
+  ctx.fillStyle = col.wing;
+  ctx.beginPath(); ctx.moveTo(3.5, -3.2); ctx.bezierCurveTo(-3, -4.6, -9, -3, -10.5, 0); ctx.bezierCurveTo(-9, 3, -3, 4.6, 3.5, 3.2); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = col.vein; ctx.lineWidth = 0.18;
+  for (const y of [-2.2, -0.8, 0.8, 2.2]) { ctx.beginPath(); ctx.moveTo(3, y); ctx.quadraticCurveTo(-4, y * 1.5, -9.6, y * 0.3); ctx.stroke(); }
+  for (const x of [0.5, -2.5, -5.5]) { ctx.beginPath(); ctx.moveTo(x, -3.4); ctx.quadraticCurveTo(x - 2, 0, x, 3.4); ctx.stroke(); }
+  ell(ctx, 5.4, 0, 3.0, 3.8, light, col.hi, col.base, col.dark);
+  spec(ctx, 5.4, 0, 3.0, 3.8, light, 0.4);
+  ell(ctx, 9.4, 0, 2.9, 3.3, light, col.hi, col.base, col.dark);
+  spec(ctx, 9.4, 0, 2.9, 3.3, light, 0.5);
+  for (const s of [1, -1]) ell(ctx, 10.4, s * 2.5, 1.0, 0.85, light, '#555', '#141010', '#000');
+  ctx.strokeStyle = col.dark; ctx.lineWidth = 0.55;
+  for (const s of [1, -1]) { ctx.beginPath(); ctx.moveTo(11.6, s * 1); ctx.quadraticCurveTo(13.6, s * 1.9, 13.4, s * (0.7 + Math.sin(c.t * 8) * 0.2)); ctx.stroke(); }
+}
+
+function drawBeetle(ctx, c, light) {
+  const col = c.col, k = c.spec.length / 40; ctx.scale(k, k);
+  // cánh cứng
+  ell(ctx, -6.5, 0, 13.5, 10, light, col.hi, col.base, col.dark);
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 0.35;
+  ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-19.8, 0); ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 0.3;
+  for (const s of [1, -1]) for (const y of [2.6, 5, 7.2]) { ctx.beginPath(); ctx.moveTo(5, s * y * 0.7); ctx.quadraticCurveTo(-8, s * y * 1.22, -18, s * y * 0.4); ctx.stroke(); }
+  if (col.dots) {
+    ctx.fillStyle = col.dots;
+    for (const [x, y] of [[0, 5], [-6, 3], [-11, 6.5], [-4, 7.5], [-14, 2.5]]) for (const s of [1, -1]) { ctx.beginPath(); ctx.ellipse(x, s * y, 1.3, 1.0, 0.5, 0, TAU); ctx.fill(); }
+  }
+  spec(ctx, -6.5, 0, 13.5, 10, light, col.gloss);
+  // ngực, đầu
+  ell(ctx, 9, 0, 5.6, 8, light, col.hi, col.base, col.dark);
+  spec(ctx, 9, 0, 5.6, 8, light, col.gloss);
+  ell(ctx, 15.4, 0, 3.2, 3.8, light, col.hi, col.mid, col.dark);
+  for (const s of [1, -1]) ell(ctx, 15.8, s * 3.4, 1.2, 1.1, light, '#666', '#181410', '#000');
+  if (col.horn) { // sừng kiến vương: sừng đầu dài chẻ đôi + sừng ngực ngắn
+    ctx.strokeStyle = col.dark; ctx.lineCap = 'round'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(16.5, 0); ctx.quadraticCurveTo(23, 0, 27, 0); ctx.stroke();
+    ctx.lineWidth = 1.3;
+    for (const s of [1, -1]) { ctx.beginPath(); ctx.moveTo(26.5, 0); ctx.quadraticCurveTo(28.5, s * 0.8, 29.5, s * 2.8); ctx.stroke(); }
+    ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(15, 0); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(17, -0.6); ctx.lineTo(26, -0.5); ctx.stroke();
+  }
+}
+
+Object.assign(VARIANTS, {
+  centipede: [
+    { name: 'Rết lửa (nâu đỏ)', hi: '#d8703a', base: '#8a2a08', mid: '#701e04', head: '#b03a0a', dark: '#2a0a02', leg: '#d89028' },
+    { name: 'Rết đen chân vàng', hi: '#6a6a58', base: '#26261a', mid: '#18180e', head: '#701c06', dark: '#060604', leg: '#c8a020' },
+    { name: 'Rết nâu xanh', hi: '#9a9a60', base: '#4c4a20', mid: '#3a3814', head: '#6a4a14', dark: '#161404', leg: '#b0782c' },
+  ],
+  cricket: [
+    { name: 'Dế than (đen)', hi: '#5a4a40', base: '#1e1410', dark: '#050302', wing: 'rgba(40,24,14,0.95)', vein: 'rgba(170,140,100,0.45)', leg: '#241812' },
+    { name: 'Dế lửa (nâu đỏ)', hi: '#d88a48', base: '#8a3c10', dark: '#2e1004', wing: 'rgba(130,60,20,0.95)', vein: 'rgba(255,200,130,0.45)', leg: '#7a3810' },
+    { name: 'Dế cơm (vàng nâu)', hi: '#dcbc78', base: '#9a7430', dark: '#3c2808', wing: 'rgba(150,116,56,0.95)', vein: 'rgba(70,45,10,0.5)', leg: '#8a6428' },
+  ],
+  beetle: [
+    { name: 'Kiến vương (có sừng)', hi: '#8a5030', base: '#34160a', mid: '#240e06', dark: '#0a0302', gloss: 0.6, horn: true, leg: '#26100a' },
+    { name: 'Cánh cam (xanh ánh kim)', hi: '#c8ffa0', base: '#2c9a48', mid: '#1c6430', dark: '#06301a', gloss: 0.75, leg: '#1c4a28' },
+    { name: 'Đen đốm trắng', hi: '#565660', base: '#16161a', mid: '#101012', dark: '#000000', gloss: 0.6, dots: 'rgba(235,235,225,0.9)', leg: '#18181c' },
+    { name: 'Bọ hung (đen bóng)', hi: '#6a6a74', base: '#18181e', mid: '#101014', dark: '#000004', gloss: 0.8, leg: '#141418' },
+  ],
+});
+
+Object.assign(SPECIES, {
+  taroach: {
+    name: 'Gián Việt Nam (cánh đen)', length: 35, layout: 'roachvn', walk: [55, 180], run: 900, accel: 4800,
+    turnJitter: 2, turnRate: 9, pauseRate: 0.42, pause: [1, 7], walkTime: [0.4, 2],
+    stepThr: 0.2, swing: 0.03, legW: 0.72, legColor: '#8c300a', fearR: 110, flee: 'run', spiny: true,
+    shadow: 2.2, widthRatio: 0.36, splat: ['rgba(235,225,180,0.9)', 'rgba(110,55,18,0.8)'], hitPad: 2,
+    draw(ctx, c, light) { drawRoachVN(ctx, c, light); },
+    antenna(ctx, c) { antennaLong(ctx, c, '#4a1c0a', 0.92, 0.49, 0.22); },
+  },
+  centipede: {
+    name: 'Rết', length: 80, layout: null, worm: true, walk: [35, 100], run: 260, accel: 900,
+    turnJitter: 3, turnRate: 7, pauseRate: 0.3, pause: [0.5, 4], walkTime: [0.8, 3],
+    stepThr: 0.2, swing: 0.05, legW: 0.6, legColor: '#d89028', fearR: 70, flee: 'run',
+    shadow: 1.5, hitK: 0.12, splat: ['rgba(150,170,70,0.75)', 'rgba(90,60,20,0.75)'], hitPad: 6, variants: VARIANTS.centipede,
+    drawWorld: drawCentipede,
+  },
+  mosquito: {
+    name: 'Muỗi vằn', length: 7, layout: 'mosquito', walk: [3, 10], run: 20, accel: 200,
+    turnJitter: 3, turnRate: 8, pauseRate: 0.9, pause: [1, 6], walkTime: [0.2, 0.8],
+    stepThr: 0.2, swing: 0.07, legW: 0.1, legColor: '#1a1410', fearR: 40, flee: 'fly',
+    canFly: true, flyRate: 0.35, flyStyle: 'flutter', flySpeed: [90, 260], flyTime: [3, 10], attracted: 0.65, buzzFreq: 560,
+    shadow: 0.6, widthRatio: 0.2, splat: ['rgba(150,10,8,0.9)', 'rgba(40,30,25,0.7)'], hitPad: 7,
+    draw(ctx, c, light) { drawMosquito(ctx, c, light); },
+  },
+  cricket: {
+    name: 'Dế', length: 24, layout: 'cricket', walk: [15, 50], run: 120, accel: 600,
+    turnJitter: 2.2, turnRate: 7, pauseRate: 0.6, pause: [1, 7], walkTime: [0.5, 2.5], chirps: true,
+    stepThr: 0.17, swing: 0.07, legW: 0.55, legColor: '#241812', fearR: 80, flee: 'jump', jumpRate: 0.06, jumpDist: [40, 140],
+    shadow: 1.2, widthRatio: 0.3, splat: ['rgba(200,190,120,0.8)', 'rgba(70,45,15,0.8)'], hitPad: 3, variants: VARIANTS.cricket,
+    draw(ctx, c, light) { drawCricket(ctx, c, light); },
+    antenna(ctx, c) { antennaLong(ctx, c, c.col.dark, 1.15, 0.46, 0.14); },
+  },
+  beetle: {
+    name: 'Bọ cánh cứng', length: 40, layout: 'beetle', walk: [10, 32], run: 55, accel: 150,
+    turnJitter: 1.5, turnRate: 3.5, pauseRate: 0.35, pause: [1, 6], walkTime: [1, 5],
+    stepThr: 0.15, swing: 0.12, legW: 1.1, legColor: '#26100a', fearR: 0, flee: null, spiny: true,
+    shadow: 2.4, widthRatio: 0.45, hitK: 0.45, splat: ['rgba(200,190,110,0.85)', 'rgba(90,70,20,0.8)'], hitPad: 3, variants: VARIANTS.beetle,
+    draw(ctx, c, light) { drawBeetle(ctx, c, light); },
+    antenna(ctx, c) { antennaLong(ctx, c, c.col.dark, 0.22, 0.4, 0.5); },
+  },
+});
 
 // Tạo loài từ nhân vật tự tạo
 export function customSpecies(def) {

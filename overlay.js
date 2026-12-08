@@ -61,16 +61,26 @@ const sound = {
     const n = this.noise(0.08); const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500;
     const g2 = ac.createGain(); g2.gain.value = 0.08; n.connect(f).connect(g2).connect(ac.destination); n.start(t);
   },
+  chirp() { // dế gáy: vài hồi "ri ri" cao
+    if (!world.cfg.sound) return;
+    const ac = this.ctx(), t = ac.currentTime;
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) {
+      const o = ac.createOscillator(), g = ac.createGain(), tt = t + k * 0.22 + i * 0.028;
+      o.frequency.value = 4600;
+      g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(0.035, tt + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.02);
+      o.connect(g).connect(ac.destination); o.start(tt); o.stop(tt + 0.022);
+    }
+  },
   buzzStart(c) {
     if (!world.cfg.buzz || !world.cfg.sound || this.buzzers.size >= 3 || this.buzzers.has(c)) return;
     const ac = this.ctx();
-    const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = rand(170, 220);
+    const o = ac.createOscillator(); o.type = 'sawtooth'; const base = c.spec.buzzFreq || rand(170, 220); o.frequency.value = base;
     const lfo = ac.createOscillator(); lfo.frequency.value = rand(5, 9);
     const lg = ac.createGain(); lg.gain.value = 18; lfo.connect(lg).connect(o.frequency);
-    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 600; f.Q.value = 1.2;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = base * 3; f.Q.value = 1.2;
     const g = ac.createGain(); g.gain.value = 0;
     o.connect(f).connect(g).connect(ac.destination); o.start(); lfo.start();
-    this.buzzers.set(c, { o, lfo, g });
+    this.buzzers.set(c, { o, lfo, g, base });
   },
   buzzStop(c) {
     const b = this.buzzers.get(c); if (!b) return;
@@ -81,7 +91,7 @@ const sound = {
     for (const [c, b] of this.buzzers) {
       const dx = (c.x / world.w - 0.5);
       b.g.gain.setTargetAtTime(0.05 * c.alt * (0.6 + Math.min(1, c.speed / 900)), this.ac.currentTime, 0.05);
-      b.o.frequency.setTargetAtTime(190 + dx * 20 + c.speed * 0.02, this.ac.currentTime, 0.1);
+      b.o.frequency.setTargetAtTime(b.base + dx * 20 + c.speed * 0.02, this.ac.currentTime, 0.1);
     }
   },
 };
@@ -101,7 +111,7 @@ window.__demo = () => {
   keys.forEach((k, i) => {
     const sp = SPECIES[k];
     for (let j = 0; j < 3; j++) {
-      const c = new Creature(world, sp, k, world.w * (0.06 + i * 0.073), world.h * (0.3 + j * 0.15), -Math.PI / 2 + j * 0.6);
+      const c = new Creature(world, sp, k, world.w * (0.07 + (i % 9) * 0.108), world.h * (0.16 + Math.floor(i / 9) * 0.42 + j * 0.12), -Math.PI / 2 + j * 0.6);
       c.state = 'walk'; c.cruise = (sp.walk[0] + sp.walk[1]) / 2 || 100; c.timer = 99;
       if (j === 2) { c.state = 'pause'; c.timer = 99; c.squash(); }
       world.creatures.push(c);
@@ -215,7 +225,7 @@ function edgeBase(spec) {
   return [-m, p * W.h, rand(-0.6, 0.6)];
 }
 
-async function spawn(key, count = 1) {
+async function spawn(key, count = 1, scale) {
   const W = world;
   if (key === 'drop' || key === 'leak') {
     for (let i = 0; i < count; i++) {
@@ -236,6 +246,7 @@ async function spawn(key, count = 1) {
   for (let i = 0; i < count; i++) {
     const [x, y, h] = spawnPoint(spec, i, count, base);
     const c = new Creature(W, spec, key, x, y, h);
+    c.setScale(scale || (W.cfg.spawnSize || {})[key] || 1);
     if (W.cfg.spawnFrom === 'edge') { c.state = 'walk'; c.cruise = Math.max(c.cruise, spec.walk[1] * 0.8 || spec.run * 0.5); c.timer = rand(1.5, 3); }
     W.creatures.push(c);
     if (spec.three) {
@@ -274,8 +285,8 @@ function pick(x, y) {
   for (let i = world.creatures.length - 1; i >= 0; i--) {
     const c = world.creatures[i];
     if (c.dead) continue;
-    const d = Math.hypot(c.x - x, c.y - y);
-    if (d < c.hitRadius() && d < bd) { best = c; bd = d; }
+    const d = c.hits(x, y);
+    if (d < bd) { best = c; bd = d; }
   }
   if (best) return best;
   for (const d of world.drops) if (Math.hypot(d.x - x, d.y - y) < d.hitRadius()) return d;
@@ -292,6 +303,7 @@ function updateHover() {
 }
 
 api.on('cursor', (p) => {
+  if (world.testing) return; // selftest tự điều khiển con trỏ, bỏ qua chuột thật
   const cur = world.cursor, now = performance.now();
   const dt = Math.max(1, now - cur.lt) / 1000;
   if (cur.inside && p.inside) {
@@ -335,7 +347,7 @@ addEventListener('mouseup', (e) => {
     if (t instanceof Drop) t.splash();
     else {
       const R = 3 * world.ppm;
-      for (const c of world.creatures) if (!c.dead && Math.hypot(c.x - e.clientX, c.y - e.clientY) < c.hitRadius() + R * 0.3) c.squash();
+      for (const c of world.creatures) if (!c.dead && !c.spec.worm && Math.hypot(c.x - e.clientX, c.y - e.clientY) < c.hitRadius() + R * 0.3) c.squash();
       t.squash();
     }
   } else if (t instanceof Creature) {
@@ -348,10 +360,33 @@ addEventListener('mouseup', (e) => {
   updateHover();
 });
 addEventListener('contextmenu', (e) => e.preventDefault());
+// lăn chuột trên một con: đổi cỡ riêng con đó
+addEventListener('wheel', (e) => {
+  const t = pick(e.clientX, e.clientY);
+  if (!(t instanceof Creature)) return;
+  t.setScale(t.scale * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
+  toast(t.spec.name + ': ' + Math.round(t.scale * 100) + '%');
+});
+
+// ---------------- danh sách con vật (cho trang Cài đặt) ----------------
+const DISPLAY = new URLSearchParams(location.search).get('display');
+window.__list = () => world.creatures.filter(c => !c.removed && !c.dead).map(c => ({ d: DISPLAY, id: c.id, key: c.key, name: c.spec.name, scale: Math.round(c.scale * 100) / 100 }));
+// op: { all } | { key } | { d, id }  +  { scale } | { remove } | { highlight }
+function creatureOp(op) {
+  if (op.d != null && op.d !== DISPLAY) return;
+  const list = world.creatures.filter(c => !c.dead && (op.all || (op.key && c.key === op.key) || c.id === op.id));
+  for (const c of list) {
+    if (op.remove) removeCreature(c);
+    else if (op.highlight) c.hl = performance.now() + 900;
+    else if (op.scale) c.setScale(op.scale);
+  }
+  if (op.remove) world.creatures = world.creatures.filter(c => !c.removed);
+}
 
 // ---------------- lệnh từ main ----------------
 api.on('cmd', (c) => {
-  if (c.type === 'spawn') spawn(c.species, c.count || 1);
+  if (c.type === 'spawn') spawn(c.species, c.count || 1, c.scale);
+  else if (c.type === 'creature-op') creatureOp(c);
   else if (c.type === 'clear') clearAll();
   else if (c.type === 'clear-effects') { world.effects = []; world.leaks = []; }
   else if (c.type === 'mod') { world.mod = c.down; updateHover(); }
@@ -365,10 +400,7 @@ api.on('config', (cfg) => {
   const sizeChanged = world.cfg && (world.cfg.sizeScale !== cfg.sizeScale || world.cfg.monitorInches !== cfg.monitorInches);
   const keyChanged = world.cfg && world.cfg.effectKey !== cfg.effectKey;
   world.cfg = cfg; computeScale();
-  if (sizeChanged) {
-    for (const c of world.creatures) if (!c.dead) c.resetLegs();
-    toast('Cỡ con vật: ' + Math.round(cfg.sizeScale * 100) + '%');
-  }
+  if (sizeChanged) for (const c of world.creatures) if (!c.dead) c.setScale(c.scale);
   if ((cfg.effectTool || null) !== world.tool || (keyChanged && cfg.effectTool)) {
     world.tool = cfg.effectTool || null;
     toast(world.tool ? toolHint() : 'Đã thôi đặt hiệu ứng');
@@ -419,6 +451,10 @@ function frame(now) {
     for (const c of W.creatures) if (c.dead) c.draw(ctx);
     for (const c of W.creatures) if (!c.dead && c.alt < 0.05) c.draw(ctx);
     for (const c of W.creatures) if (!c.dead && c.alt >= 0.05) c.draw(ctx);
+    for (const c of W.creatures) if (c.hl > now) { // khoanh con đang được chỉ trong danh sách
+      ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(18, c.pxLen * 0.75), 0, TAU); ctx.stroke();
+    }
   }
   if (W.three) W.three.render(W.paused ? 0 : dt, W.ppm);
   if (!press) { if ((frame.n = (frame.n || 0) + 1) % 3 === 0) updateHover(); }

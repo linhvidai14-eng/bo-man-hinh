@@ -3,6 +3,7 @@
   const W = window.__world, out = [];
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   const ev = (type, x, y) => window.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true }));
+  W.testing = true;
   W.cfg.fear = false; W.cfg.spawnFrom = 'random';
   W.creatures.length = 0;
   window.__demo_spawn = true;

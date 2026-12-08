@@ -244,7 +244,7 @@ export class ThreeLayer {
     for (const c of this.items) {
       const { pivot, yaw, mixer, t } = c.three;
       const lift = 1 + (c.alt || 0) * 0.45;
-      const s = c.spec.length * ppm * t.norm * lift * (c.state === 'dragged' ? 1.12 : 1);
+      const s = c.spec.length * ppm * (c.scale || 1) * t.norm * lift * (c.state === 'dragged' ? 1.12 : 1);
       pivot.position.set(c.x, -c.y, 0);
       let fade = 1;
       if (c.dead && c.world.cfg.splatSeconds > 0) fade = clamp((c.world.cfg.splatSeconds + 2 - c.deadAge) / 2, 0, 1);
@@ -265,7 +265,7 @@ export class ThreeLayer {
           yaw.rotation.set(0, Math.atan2(Math.cos(c.h), Math.sin(c.h)), 0);
           pivot.scale.set(s, s, s);
         }
-        if (c.dead) { pivot.scale.set(s * 1.4, s * 0.14, s * 1.2); pivot.position.y -= c.spec.length * ppm * 0.4; pivot.rotation.set(0, 0, 0); }
+        if (c.dead) { pivot.scale.set(s * 1.4, s * 0.14, s * 1.2); pivot.position.y -= c.spec.length * ppm * (c.scale || 1) * 0.4; pivot.rotation.set(0, 0, 0); }
         if (c.state === 'dragged') pivot.rotation.z = Math.sin(c.t * 10) * 0.35;
       }
       const proc = c.three.proc;

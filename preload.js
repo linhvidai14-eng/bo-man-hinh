@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('bugApi', {
   barEffectMenu: () => ipcRenderer.send('bar:effect-menu'),
   barCollapse: (v) => ipcRenderer.send('bar:collapse', v),
   barFit: (w) => ipcRenderer.send('bar:fit', w),
+  creatureList: () => ipcRenderer.invoke('creatures:list'),
+  creatureOp: (op) => ipcRenderer.send('creatures:op', op),
   on: (channel, fn) => {
     if (!['cmd', 'config', 'cursor', 'hotkey-status', 'nav'].includes(channel)) return;
     ipcRenderer.on(channel, (_e, data) => fn(data));

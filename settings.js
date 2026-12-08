@@ -10,16 +10,23 @@ const BUILTIN = [
   ['fly', 'Ruồi nhà', '7 mm · biết bay, chà chân', 'fly'],
   ['ladybug', 'Bọ rùa', '7 mm · chậm rãi', null],
   ['spider', 'Nhện nhà', 'thân 9 mm · sải chân 35 mm', 'spider'],
-  ['taroach', 'Gián ta (cánh nâu sẫm)', '28 mm · chạy nhanh', null],
+  ['taroach', 'Gián Việt Nam (cánh đen)', '35 mm · khiên ngực cam hai đốm', null],
   ['blacknymph', 'Gián đen con', '8 mm · chưa có cánh', null],
   ['grasshopper', 'Châu chấu', '40 mm · búng nhảy', null],
   ['mantis', 'Bọ ngựa', '60 mm · lắc lư, quay đầu nhìn chuột', null],
   ['dragonfly', 'Chuồn chuồn', '55 mm · lao và đứng lơ lửng', null],
   ['moth', 'Bướm đêm', '22 mm · bay chập chờn', null],
+  ['centipede', 'Rết', '80 mm · uốn lượn, chân đạp theo sóng', null],
+  ['mosquito', 'Muỗi vằn', '7 mm · lượn quanh con trỏ', null],
+  ['cricket', 'Dế', '24 mm · búng nhảy, biết gáy', null],
+  ['beetle', 'Bọ cánh cứng', '40 mm · kiến vương, cánh cam…', null],
   ['drop', 'Giọt nước trên kính', 'đọng, trượt, để lại vệt', 'drop'],
   ['leak', 'Nước loang trong màn hình', 'vệt loang lớn dần, viền cầu vồng', null],
 ];
 const VARIANT_NAMES = {
+  centipede: ['Rết lửa (nâu đỏ)', 'Rết đen chân vàng', 'Rết nâu xanh'],
+  cricket: ['Dế than (đen)', 'Dế lửa (nâu đỏ)', 'Dế cơm (vàng nâu)'],
+  beetle: ['Kiến vương (có sừng)', 'Cánh cam (xanh ánh kim)', 'Đen đốm trắng', 'Bọ hung (đen bóng)'],
   ladybug: ['Đỏ', 'Cam', 'Vàng'],
   grasshopper: ['Xanh lá', 'Nâu đất', 'Vàng lúa'],
   mantis: ['Xanh lá', 'Nâu lá khô', 'Hồng hoa lan'],
@@ -60,12 +67,72 @@ function renderSpecies() {
       sel.style.cssText = 'margin-bottom:8px;width:100%';
       d.insertBefore(sel, d.querySelector('.row'));
     }
+    let size = null;
+    if (key !== 'drop' && key !== 'leak') {
+      size = sizeSelect((cfg.spawnSize || {})[key] || 1);
+      size.title = 'Cỡ của con mới thả';
+      size.onchange = () => save({ spawnSize: { [key]: +size.value } });
+      d.querySelector('.row').insertBefore(size, d.querySelector('button'));
+    }
     const inp = d.querySelector('input');
     inp.onchange = () => save({ spawnCount: { [key]: Math.max(1, +inp.value) } });
-    d.querySelector('button').onclick = () => api.cmd({ type: 'spawn', species: key, count: Math.max(1, +inp.value) });
+    d.querySelector('button').onclick = () => api.cmd({ type: 'spawn', species: key, count: Math.max(1, +inp.value), scale: size ? +size.value : undefined });
     g.appendChild(d);
   }
 }
+
+// ---------- cỡ con vật đang trên màn hình ----------
+const SIZES = [0.4, 0.6, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5];
+function sizeSelect(value, placeholder) {
+  const sel = document.createElement('select');
+  const vals = !placeholder && !SIZES.includes(value) ? [...SIZES, value].sort((a, b) => a - b) : SIZES;
+  sel.innerHTML = (placeholder ? `<option value="">${placeholder}</option>` : '') + vals.map(v => `<option value="${v}">${Math.round(v * 100)}%</option>`).join('');
+  sel.value = placeholder ? '' : String(value);
+  return sel;
+}
+const openGroups = new Set();
+let sizeSig = '';
+async function renderSizes(force) {
+  const list = await api.creatureList();
+  const sig = JSON.stringify(list) + [...openGroups].join();
+  const box = $('sizeList');
+  const choosing = box.contains(document.activeElement) && document.activeElement.tagName === 'SELECT';
+  if (!force && (sig === sizeSig || choosing)) return;
+  sizeSig = sig;
+  box.innerHTML = '';
+  if (!list.length) { box.innerHTML = '<p class="hint">Chưa có con nào trên màn hình. Thả ở tab <i>Thả con vật</i>.</p>'; return; }
+  const row = (title, cls) => {
+    const d = document.createElement('div'); d.className = 'sz ' + cls;
+    const t = document.createElement('span'); t.textContent = title; d.appendChild(t);
+    box.appendChild(d); return d;
+  };
+  const later = () => setTimeout(() => renderSizes(true), 150);
+  const control = (d, value, op, placeholder) => {
+    const sel = sizeSelect(value, placeholder);
+    sel.onchange = () => { if (sel.value) api.creatureOp({ ...op, scale: +sel.value }); sel.blur(); later(); };
+    const del = document.createElement('button'); del.className = 'b d'; del.textContent = 'Xoá';
+    del.onclick = () => { api.creatureOp({ ...op, remove: true }); later(); };
+    d.append(sel, del);
+  };
+  control(row(`Tất cả (${list.length} con)`, 'all'), 1, { all: true }, 'Đặt cỡ…');
+  const groups = new Map();
+  for (const c of list) { if (!groups.has(c.key)) groups.set(c.key, []); groups.get(c.key).push(c); }
+  for (const [key, items] of groups) {
+    const g = row(`${openGroups.has(key) ? '▾' : '▸'} ${items[0].name} (${items.length} con)`, 'grp');
+    g.firstChild.onclick = () => { openGroups.has(key) ? openGroups.delete(key) : openGroups.add(key); renderSizes(true); };
+    control(g, 1, { key }, 'Đặt cỡ cả loài…');
+    if (!openGroups.has(key)) continue;
+    items.forEach((c, i) => {
+      const r = row(`${c.name} #${i + 1}`, 'one');
+      r.onmouseenter = () => api.creatureOp({ d: c.d, id: c.id, highlight: true });
+      control(r, c.scale, { d: c.d, id: c.id });
+    });
+  }
+}
+setInterval(() => { if ($('sizes').classList.contains('on') && document.visibilityState === 'visible') renderSizes(); }, 1000);
+document.querySelector('nav button[data-t="sizes"]').addEventListener('click', () => renderSizes(true));
+api.on('nav', (t) => { if (t === 'sizes') renderSizes(true); });
+if (location.hash === '#sizes') renderSizes(true);
 
 const FX = [
   ['crack', 'Màn hình vỡ', 'kính nứt hình mạng nhện, kèm hỏng LCD'],

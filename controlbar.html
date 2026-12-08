@@ -39,8 +39,7 @@
   <button id="follow" title="Bò theo con trỏ chuột (Ctrl+Alt+T)"><span class="i">➶</span>Theo chuột</button>
   <button id="clear" title="Dọn sạch màn hình (Ctrl+Alt+X)"><span class="i">🧹</span>Dọn</button>
   <div class="sep"></div>
-  <button id="smaller" title="Thu nhỏ con vật"><span class="i">➖</span>Nhỏ</button>
-  <button id="bigger" title="Phóng to con vật"><span class="i">➕</span><span class="t">100%</span></button>
+  <button id="sizes" title="Chỉnh cỡ từng con, từng loài hoặc tất cả (hoặc lăn chuột trên con vật)"><span class="i">📏</span>Cỡ</button>
   <div class="sep"></div>
   <button id="auto" title="Tự ẩn: thanh thu vào mép màn hình, rê chuột sát mép để gọi lại"><span class="i">📌</span><span class="t">Tự ẩn</span></button>
   <button id="hidebar" title="Ẩn hẳn thanh này (Ctrl+Alt+H để hiện lại)"><span class="i">✕</span>Ẩn thanh</button>
@@ -65,7 +64,6 @@
     $('fx').classList.toggle('on', !!cfg.effectTool);
     $('fx').querySelector('.t').textContent = cfg.effectTool ? 'Đang đặt: ' + FX[cfg.effectTool] : 'Hiệu ứng';
     $('auto').classList.toggle('on', !!cfg.barAutoHide);
-    $('bigger').querySelector('.t').textContent = Math.round((cfg.sizeScale || 1) * 100) + '%';
     if (!cfg.barCollapsed) api.barFit(document.querySelector('.bar').offsetWidth + 10);
   }
   $('logo').onclick = () => api.barCollapse(!cfg.barCollapsed);
@@ -76,9 +74,7 @@
   $('pause').onclick = () => { api.cmd({ type: 'toggle-pause' }); setTimeout(refresh, 80); };
   $('follow').onclick = () => api.setConfig({ followCursor: !cfg.followCursor });
   $('clear').onclick = () => api.cmd({ type: 'clear' });
-  const resize = (k) => api.setConfig({ sizeScale: Math.round(Math.min(5, Math.max(0.4, (cfg.sizeScale || 1) * k)) * 100) / 100 });
-  $('smaller').onclick = () => resize(1 / 1.2);
-  $('bigger').onclick = () => resize(1.2);
+  $('sizes').onclick = () => api.barSettings('sizes');
   $('auto').onclick = () => api.setConfig({ barAutoHide: !cfg.barAutoHide });
   $('hidebar').onclick = () => api.setConfig({ showBar: false });
   $('settings').onclick = () => api.barSettings('spawn');
