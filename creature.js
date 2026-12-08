@@ -24,6 +24,13 @@ export class Creature {
 
   pickCruise() { const s = this.spec; return s.burst ? rand(...s.burst) : rand(...s.walk); }
   get L() { return this.spec.length; }
+  // mẫu màu: theo lựa chọn trong cài đặt, hoặc ngẫu nhiên cố định cho từng con
+  get col() {
+    const v = this.spec.variants; if (!v) return null;
+    let i = (this.world.cfg.variants || {})[this.key];
+    if (i == null || i < 0 || i >= v.length) i = Math.floor(this.seed * v.length) % v.length;
+    return v[i];
+  }
   get pxLen() { return this.spec.length * this.world.ppm; }
 
   toWorld(bx, by) { // bx,by tính bằng mm theo khung thân
@@ -38,7 +45,7 @@ export class Creature {
     }
   }
 
-  hitRadius() { return Math.max(9, this.pxLen * (this.spec.layout === 'spider' ? 0.75 : 0.55) + (this.spec.hitPad || 3)); }
+  hitRadius() { return Math.max(9, this.pxLen * (this.spec.hitK || (this.spec.layout === 'spider' ? 0.75 : 0.55)) + (this.spec.hitPad || 3)); }
 
   // ---------- hành vi ----------
   update(dt) {
@@ -56,6 +63,7 @@ export class Creature {
       return;
     }
     if (this.state === 'fly') { this.flyUpdate(dt); this.updateLegs(dt); return; }
+    if (this.state === 'jump') { this.jumpUpdate(dt); return; }
 
     const ppm = W.ppm, cur = W.cursor;
     const dcur = Math.hypot(cur.x - this.x, cur.y - this.y) / ppm;
@@ -65,9 +73,11 @@ export class Creature {
     if (cfg.fear && sp.fearR && !cfg.followCursor && cur.inside && this.state !== 'run' &&
         dcur < sp.fearR * (cur.speed > 40 ? 1 : 0.45)) {
       if (sp.flee === 'fly') return this.takeoff(cur);
+      if (sp.flee === 'jump') return this.jump(cur);
       this.state = 'run'; this.timer = rand(0.5, 1.6); this.fleeFrom = { x: cur.x, y: cur.y };
     }
     if (sp.canFly && this.state !== 'run' && Math.random() < sp.flyRate * dt) return this.takeoff(null);
+    if (sp.jumpRate && Math.random() < sp.jumpRate * dt) return this.jump(null);
 
     if (cfg.followCursor && cur.inside) {
       const tx = cur.x + this.followOff[0] * ppm, ty = cur.y + this.followOff[1] * ppm;
@@ -138,6 +148,7 @@ export class Creature {
     const W = this.world, ppm = W.ppm;
     this.state = 'fly'; this.flyT = 0; this.landing = false;
     this.flySpeed = rand(...this.spec.flySpeed);
+    this.flyDur = rand(...(this.spec.flyTime || [4, 6])); this.hover = 0;
     let tx, ty;
     for (let i = 0; i < 12; i++) {
       if (from) {
@@ -147,15 +158,67 @@ export class Creature {
       } else { tx = rand(0.05, 0.95) * W.w; ty = rand(0.05, 0.95) * W.h; }
       if (tx > 30 && ty > 30 && tx < W.w - 30 && ty < W.h - 30) break;
     }
+    if (W.cfg.followCursor && W.cursor.inside) { tx = W.cursor.x + this.followOff[0] * ppm; ty = W.cursor.y + this.followOff[1] * ppm; }
     this.flyTarget = [clamp(tx, 30, W.w - 30), clamp(ty, 30, W.h - 30)];
-    W.sound.buzzStart(this);
+    if (!this.spec.flyStyle) W.sound.buzzStart(this);
+  }
+  newFlyTarget() {
+    const W = this.world, ppm = W.ppm;
+    if (W.cfg.followCursor && W.cursor.inside) return [W.cursor.x + this.followOff[0] * ppm, W.cursor.y + this.followOff[1] * ppm];
+    return [rand(0.06, 0.94) * W.w, rand(0.06, 0.94) * W.h];
+  }
+  // ---------- nhảy (châu chấu) ----------
+  jump(from) {
+    const W = this.world, ppm = W.ppm;
+    const a = from ? Math.atan2(this.y - from.y, this.x - from.x) + rand(-0.6, 0.6) : this.h + rand(-1.2, 1.2);
+    const d = rand(...this.spec.jumpDist) * ppm;
+    const tx = clamp(this.x + Math.cos(a) * d, 40, W.w - 40), ty = clamp(this.y + Math.sin(a) * d, 40, W.h - 40);
+    const len = Math.hypot(tx - this.x, ty - this.y);
+    if (len < 10) return;
+    this.state = 'jump'; this.speed = 0;
+    this.h = Math.atan2(ty - this.y, tx - this.x);
+    this.jp = { x0: this.x, y0: this.y, tx, ty, p: 0, dur: clamp(len / ppm / 600, 0.22, 0.6) };
+  }
+  jumpUpdate(dt) {
+    const j = this.jp, L = this.L;
+    j.p = Math.min(1, j.p + dt / j.dur * Math.max(0.3, this.world.cfg.speedScale));
+    this.x = j.x0 + (j.tx - j.x0) * j.p; this.y = j.y0 + (j.ty - j.y0) * j.p;
+    this.alt = Math.sin(j.p * Math.PI) * 0.9;
+    for (const g of this.legs) { // chân sau duỗi thẳng ra sau, chân trước thu lại
+      const hind = g.pair === 2;
+      [g.fx, g.fy] = this.toWorld((hind ? -0.72 : g.rest[0] * 0.7) * L, g.rest[1] * (hind ? 0.55 : 0.6) * L);
+      g.swing = false;
+    }
+    if (j.p >= 1) { this.alt = 0; this.state = 'pause'; this.timer = rand(0.6, 3); this.resetLegs(); }
   }
   flyUpdate(dt) {
     const W = this.world, ppm = W.ppm;
     this.flyT += dt;
-    const [tx, ty] = this.flyTarget;
+    let [tx, ty] = this.flyTarget;
     const d = Math.hypot(tx - this.x, ty - this.y) / ppm;
-    if (!this.landing) {
+    const style = this.spec.flyStyle;
+    if (!this.landing && style) {
+      this.alt = Math.min(1, this.alt + dt * (style === 'dart' ? 4 : 5));
+      const to = Math.atan2(ty - this.y, tx - this.x);
+      if (style === 'dart') { // chuồn chuồn: lao thẳng, đứng lơ lửng, rồi lao tiếp
+        if (this.hover > 0) {
+          this.hover -= dt; this.speed *= Math.exp(-14 * dt);
+          this.x += Math.sin(this.t * 13 + this.seed * 30) * 0.5 * ppm * dt * 12; this.y += Math.cos(this.t * 17) * 0.5 * ppm * dt * 10;
+          if (this.hover <= 0) { this.flyTarget = this.newFlyTarget(); if (this.flyT > this.flyDur) this.landing = true; }
+        } else {
+          this.h += clamp(wrap(to - this.h), -9 * dt, 9 * dt);
+          this.speed += (Math.min(this.flySpeed, d * 6 + 40) - this.speed) * Math.min(1, dt * 7);
+          if (d < 14) this.hover = rand(0.3, 1.6);
+          if (this.flyT > this.flyDur + 4) this.landing = true;
+        }
+      } else { // bướm đêm: bay chập chờn, đổi hướng liên tục
+        const desired = to + Math.sin(this.flyT * 5.3 + this.seed * 20) * 1.3 + Math.sin(this.flyT * 2.1 + this.seed * 7) * 0.9;
+        this.h += clamp(wrap(desired - this.h), -7 * dt, 7 * dt);
+        this.speed += (this.flySpeed * (0.7 + 0.5 * Math.abs(Math.sin(this.flyT * 7))) - this.speed) * Math.min(1, dt * 5);
+        if (d < 20) this.flyTarget = this.newFlyTarget();
+        if (this.flyT > this.flyDur) { this.landing = true; this.flyTarget = [clamp(this.x + Math.cos(this.h) * 20 * ppm, 30, W.w - 30), clamp(this.y + Math.sin(this.h) * 20 * ppm, 30, W.h - 30)]; }
+      }
+    } else if (!this.landing) {
       this.alt = Math.min(1, this.alt + dt * 7);
       // bay zigzag gắt kiểu ruồi
       const desired = Math.atan2(ty - this.y, tx - this.x) + Math.sin(this.flyT * 11 + this.seed * 20) * 0.9 + Math.sin(this.flyT * 3.1) * 0.5;
@@ -255,11 +318,12 @@ export class Creature {
       g.dead = true;
     }
     const blobs = [];
+    const S = L * (this.spec.splatK || 1); // côn trùng dài mảnh: vết bẹp nhỏ hơn so với chiều dài
     const n = 4 + Math.floor(Math.random() * 5);
-    for (let i = 0; i < n; i++) blobs.push({ x: rand(-0.5, 0.4) * L, y: rand(-0.25, 0.25) * L, rx: rand(0.12, 0.35) * L, ry: rand(0.1, 0.25) * L, r: rand(0, TAU), c: i % 3 === 0 ? 1 : 0 });
+    for (let i = 0; i < n; i++) blobs.push({ x: rand(-0.5, 0.4) * S, y: rand(-0.25, 0.25) * S, rx: rand(0.12, 0.35) * S, ry: rand(0.1, 0.25) * S, r: rand(0, TAU), c: i % 3 === 0 ? 1 : 0 });
     for (let i = 0; i < 10; i++) {
-      const a = rand(0, TAU), d = rand(0.3, 1.0) * L;
-      blobs.push({ x: Math.cos(a) * d * 0.8, y: Math.sin(a) * d * 0.5, rx: rand(0.02, 0.07) * L, ry: rand(0.02, 0.06) * L, r: a, c: 0 });
+      const a = rand(0, TAU), d = rand(0.3, 1.0) * S;
+      blobs.push({ x: Math.cos(a) * d * 0.8, y: Math.sin(a) * d * 0.5, rx: rand(0.02, 0.07) * S, ry: rand(0.02, 0.06) * S, r: a, c: 0 });
     }
     this.splatBlobs = blobs;
     this.world.sound.crunch(L);
@@ -325,7 +389,7 @@ export class Creature {
     if (sp.antenna && !this.dead) { ctx.save(); sp.antenna(ctx, this); ctx.restore(); }
     if (this.dead && !sp.three) {
       ctx.globalAlpha = fade * 0.35; ctx.fillStyle = sp.splat[1];
-      ctx.beginPath(); ctx.ellipse(0, 0, this.L * 0.45, this.L * 0.18, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 0, this.L * 0.45 * (sp.splatK || 1), this.L * 0.18 * (sp.splatK || 1), 0, 0, TAU); ctx.fill();
     }
     ctx.restore();
     ctx.globalAlpha = 1;
@@ -334,7 +398,7 @@ export class Creature {
   drawLegs(ctx, lift) {
     const sp = this.spec, L = this.L, ppm = this.world.ppm;
     const lw = Math.max(0.55, sp.legW * ppm);
-    ctx.strokeStyle = sp.legColor; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = (this.col && this.col.leg) || sp.legColor; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     if (lw < 1.1) ctx.globalAlpha *= 0.9;
     for (const g of this.legs) {
       const [hx0, hy0] = this.toWorld(g.hip[0] * L, g.hip[1] * L);

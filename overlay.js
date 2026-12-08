@@ -89,7 +89,7 @@ const sound = {
 // ---------------- thế giới ----------------
 const world = {
   cfg: null, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, ppm: 3.6,
-  creatures: [], drops: [], leaks: [], effects: [], tool: null, ctrl: false,
+  creatures: [], drops: [], leaks: [], effects: [], tool: null, mod: false,
   cursor: { x: -1e5, y: -1e5, inside: false, speed: 0, vx: 0, vy: 0, lt: performance.now() },
   paused: false, visible: true, sound, three: null, threePromise: null,
   customSpecs: new Map(), sprites: new Map(),
@@ -97,11 +97,11 @@ const world = {
 window.__world = world; // để debug
 // Thả mỗi loài một nhóm ở giữa màn hình để kiểm tra hình dáng
 window.__demo = () => {
-  const keys = ['ant', 'redant', 'roach', 'bigroach', 'fly', 'ladybug', 'spider'];
+  const keys = Object.keys(SPECIES);
   keys.forEach((k, i) => {
     const sp = SPECIES[k];
     for (let j = 0; j < 3; j++) {
-      const c = new Creature(world, sp, k, world.w * (0.15 + i * 0.11), world.h * (0.3 + j * 0.15), -Math.PI / 2 + j * 0.6);
+      const c = new Creature(world, sp, k, world.w * (0.06 + i * 0.073), world.h * (0.3 + j * 0.15), -Math.PI / 2 + j * 0.6);
       c.state = 'walk'; c.cruise = (sp.walk[0] + sp.walk[1]) / 2 || 100; c.timer = 99;
       if (j === 2) { c.state = 'pause'; c.timer = 99; c.squash(); }
       world.creatures.push(c);
@@ -119,6 +119,13 @@ window.__demo = () => {
   });
 };
 
+function howToPlace() { return { ctrl: 'Giữ Ctrl + bấm chuột', alt: 'Giữ Alt + bấm chuột', shift: 'Giữ Shift + bấm chuột' }[world.cfg.effectKey] || 'Bấm chuột'; }
+function toolHint() { return howToPlace() + ' để đặt: ' + EFFECTS[world.tool] + (world.cfg.effectKey === 'none' || !world.cfg.effectKey ? '  ·  chuột phải hoặc Esc để thôi' : '  ·  Esc để thôi'); }
+// đang ở trạng thái "bấm là đặt hiệu ứng"
+function aiming() {
+  const c = world.cursor;
+  return !!world.tool && c.inside && !c.ui && ((world.cfg.effectKey || 'none') === 'none' || world.mod);
+}
 function computeScale() {
   const c = world.cfg;
   const dpr = devicePixelRatio;
@@ -137,7 +144,7 @@ addEventListener('resize', resize);
 
 function toast(msg) {
   toastEl.textContent = msg; toastEl.style.opacity = 1;
-  clearTimeout(toast.t); toast.t = setTimeout(() => (toastEl.style.opacity = 0), 1800);
+  clearTimeout(toast.t); toast.t = setTimeout(() => (toastEl.style.opacity = 0), Math.max(1800, msg.length * 55));
 }
 
 async function ensureThree() {
@@ -277,7 +284,8 @@ function pick(x, y) {
 function setIgnore(v) { if (v !== ignoring) { ignoring = v; api.setIgnore(v); } }
 function updateHover() {
   if (press || !world.visible) return;
-  if (world.tool && world.ctrl && world.cursor.inside) { setIgnore(false); document.body.className = 'aim'; return; }
+  if (aiming()) { setIgnore(false); document.body.className = 'aim'; return; }
+  if (world.tool && world.cursor.ui) { setIgnore(true); document.body.className = ''; return; }
   hoverTarget = world.cursor.inside ? pick(world.cursor.x, world.cursor.y) : null;
   setIgnore(!hoverTarget);
   document.body.className = hoverTarget ? 'grab' : '';
@@ -291,20 +299,22 @@ api.on('cursor', (p) => {
     cur.vx = cur.vx * 0.6 + vx * 0.4; cur.vy = cur.vy * 0.6 + vy * 0.4;
     cur.speed = Math.hypot(cur.vx, cur.vy) / world.ppm;
   } else { cur.vx = cur.vy = 0; cur.speed = 0; }
-  cur.x = p.x; cur.y = p.y; cur.inside = p.inside; cur.lt = now;
+  cur.x = p.x; cur.y = p.y; cur.inside = p.inside; cur.ui = p.ui; cur.lt = now;
   if (press) movePress(p.x, p.y);
 });
 
 addEventListener('mousedown', (e) => {
+  if (world.tool) {
+    const key = world.cfg.effectKey || 'none';
+    if (e.button === 2 && key === 'none') { api.setConfig({ effectTool: null }); return; }
+    if (e.button === 0 && (key === 'none' || world.mod || e[key + 'Key'])) { placeEffect(world.tool, e.clientX, e.clientY); return; }
+  }
   if (e.button !== 0) return;
-  if (world.tool && (e.ctrlKey || world.ctrl)) { placeEffect(world.tool, e.clientX, e.clientY); return; }
   const t = pick(e.clientX, e.clientY) || hoverTarget;
   if (!t) return setIgnore(true);
   press = { target: t, x: e.clientX, y: e.clientY, t: performance.now(), moved: false, ox: t.x - e.clientX, oy: t.y - e.clientY };
 });
 addEventListener('mousemove', (e) => {
-  // chống kẹt: nếu đã nhả Ctrl mà không nhận được sự kiện phím thì trả lại chế độ xuyên chuột
-  if (world.ctrl && !e.ctrlKey && !press) { world.ctrl = false; updateHover(); }
   if (press) movePress(e.clientX, e.clientY);
 });
 function movePress(x, y) {
@@ -344,18 +354,24 @@ api.on('cmd', (c) => {
   if (c.type === 'spawn') spawn(c.species, c.count || 1);
   else if (c.type === 'clear') clearAll();
   else if (c.type === 'clear-effects') { world.effects = []; world.leaks = []; }
-  else if (c.type === 'tool') { world.tool = c.value || null; if (c.value) toast('Ctrl + Click để đặt: ' + EFFECTS[c.value]); updateHover(); }
-  else if (c.type === 'ctrl') { world.ctrl = c.down; updateHover(); }
+  else if (c.type === 'mod') { world.mod = c.down; updateHover(); }
+  else if (c.type === 'toast') toast(c.msg);
   else if (c.type === 'effect') c.center ? placeEffect(c.kind, world.w * rand(0.3, 0.7), world.h * rand(0.3, 0.6)) : placeEffect(c.kind, c.x, c.y);
   else if (c.type === 'pause') { world.paused = c.value; toast(c.value ? 'Tạm dừng' : 'Tiếp tục'); }
   else if (c.type === 'visible') { world.visible = c.value; if (!c.value) setIgnore(true); }
 });
 api.on('config', (cfg) => {
   const followChanged = world.cfg && world.cfg.followCursor !== cfg.followCursor;
+  const sizeChanged = world.cfg && (world.cfg.sizeScale !== cfg.sizeScale || world.cfg.monitorInches !== cfg.monitorInches);
+  const keyChanged = world.cfg && world.cfg.effectKey !== cfg.effectKey;
   world.cfg = cfg; computeScale();
-  if ((cfg.effectTool || null) !== world.tool) {
+  if (sizeChanged) {
+    for (const c of world.creatures) if (!c.dead) c.resetLegs();
+    toast('Cỡ con vật: ' + Math.round(cfg.sizeScale * 100) + '%');
+  }
+  if ((cfg.effectTool || null) !== world.tool || (keyChanged && cfg.effectTool)) {
     world.tool = cfg.effectTool || null;
-    toast(world.tool ? 'Giữ Ctrl + bấm chuột để đặt: ' + EFFECTS[world.tool] : 'Đã tắt Ctrl+Click hiệu ứng');
+    toast(world.tool ? toolHint() : 'Đã thôi đặt hiệu ứng');
     updateHover();
   }
   if (followChanged) toast(cfg.followCursor ? 'Bò theo con trỏ: BẬT' : 'Bò theo con trỏ: TẮT');
@@ -393,6 +409,8 @@ function frame(now) {
   ctx.setTransform(W.dpr, 0, 0, W.dpr, 0, 0);
   ctx.clearRect(0, 0, W.w, W.h);
   if (W.visible) {
+    // Windows cho chuột đi xuyên qua điểm ảnh trong suốt hoàn toàn -> phủ một lớp gần như vô hình khi đang đặt hiệu ứng
+    if (aiming()) { ctx.fillStyle = 'rgba(0,0,0,0.012)'; ctx.fillRect(0, 0, W.w, W.h); }
     // hỏng LCD (dưới lớp kính) -> vết nứt kính -> giọt nước -> côn trùng bò trên kính
     for (const l of W.leaks) l.draw(ctx);
     for (const f of W.effects) if (f.kind !== 'crack') f.draw(ctx);

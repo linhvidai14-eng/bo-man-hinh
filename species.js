@@ -52,6 +52,25 @@ export const LAYOUT = {
     { hip: [0.10, 0.12], rest: [-0.22, 1.02], femur: 0.5 },
     { hip: [0.04, 0.10], rest: [-0.95, 0.68], femur: 0.5 },
   ]),
+  hopper: legsFrom([
+    { hip: [0.24, 0.06], rest: [0.42, 0.22] },
+    { hip: [0.13, 0.07], rest: [0.12, 0.28] },
+    { hip: [-0.02, 0.07], rest: [-0.42, 0.24], reach: 1.55, femur: 0.52 },
+  ]),
+  mantis: legsFrom([
+    { hip: [0.04, 0.04], rest: [0.18, 0.40], femur: 0.5 },
+    { hip: [-0.08, 0.04], rest: [-0.46, 0.38], femur: 0.5 },
+  ]),
+  dragonfly: legsFrom([
+    { hip: [0.17, 0.03], rest: [0.30, 0.14] },
+    { hip: [0.13, 0.04], rest: [0.14, 0.17] },
+    { hip: [0.09, 0.04], rest: [-0.02, 0.15] },
+  ]),
+  moth: legsFrom([
+    { hip: [0.16, 0.07], rest: [0.42, 0.30] },
+    { hip: [0.10, 0.08], rest: [0.08, 0.40] },
+    { hip: [0.02, 0.08], rest: [-0.30, 0.34] },
+  ]),
   quad: legsFrom([
     { hip: [0.15, 0.12], rest: [0.40, 0.42] },
     { hip: [-0.15, 0.12], rest: [-0.40, 0.42] },
@@ -190,7 +209,8 @@ function drawLadybug(ctx, c, light) {
   ctx.fillStyle = '#efeadf';
   for (const s of [1, -1]) { ctx.beginPath(); ctx.ellipse(2.5, s * 1.3, 0.45, 0.38, 0, 0, TAU); ctx.fill(); }
   // cánh cứng đỏ
-  ell(ctx, -0.45, 0, 3.0, 2.7, light, '#ff7a52', '#d42a10', '#6e0f02');
+  const col = c.col || { hi: '#ff7a52', base: '#d42a10', dark: '#6e0f02' };
+  ell(ctx, -0.45, 0, 3.0, 2.7, light, col.hi, col.base, col.dark);
   ctx.fillStyle = '#0d0705';
   const spots = [[1.0, 0], [0.2, 1.25], [0.2, -1.25], [-1.0, 0.8], [-1.0, -0.8], [-2.2, 1.0], [-2.2, -1.0]];
   for (const [x, y] of spots) { ctx.beginPath(); ctx.ellipse(x, y, 0.52, 0.48, 0, 0, TAU); ctx.fill(); }
@@ -313,6 +333,242 @@ export const SPECIES = {
     draw(ctx, c, light) { drawSpider(ctx, c, light); },
   },
 };
+
+// ===== các loài bổ sung =====
+function drawNymph(ctx, c, light) { // gián đen con: chưa có cánh, thân phân đốt, có dải sáng ở ngực
+  const k = c.spec.length / 10; ctx.scale(k, k);
+  ctx.strokeStyle = '#120b07'; ctx.lineWidth = 0.18; ctx.lineCap = 'round';
+  for (const s of [1, -1]) { ctx.beginPath(); ctx.moveTo(-4.3, s * 0.5); ctx.lineTo(-5.3, s * 0.95); ctx.stroke(); }
+  for (let i = 0; i < 6; i++) { // đốt bụng, đốt sau chồng dưới đốt trước
+    const x = -3.6 + i * 0.78, w = 1.25 + Math.sin((i + 1) / 7 * Math.PI) * 1.25;
+    ell(ctx, x, 0, 0.82, w, light, '#5a4a40', '#241a14', '#080504');
+  }
+  ell(ctx, 1.7, 0, 1.0, 2.15, light, '#5a4a40', '#201610', '#070403');
+  ctx.fillStyle = 'rgba(215,200,170,0.75)';
+  ctx.beginPath(); ctx.ellipse(1.5, 0, 0.28, 1.9, 0, 0, TAU); ctx.fill();
+  ell(ctx, 3.0, 0, 1.2, 1.85, light, '#66544a', '#241812', '#080504');
+  spec(ctx, 3.0, 0, 1.2, 1.85, light, 0.4);
+  ell(ctx, 4.25, 0, 0.6, 0.72, light, '#5a4636', '#2a1a10', '#0a0604');
+  ctx.save(); ctx.globalAlpha = 0.5; spec(ctx, -1.2, 0, 3.4, 2.2, light, 0.3); ctx.restore();
+}
+
+function drawGrasshopper(ctx, c, light) {
+  const col = c.col, k = c.spec.length / 40; ctx.scale(k, k);
+  // bụng
+  ell(ctx, -8, 0, 11, 3.2, light, col.hi, col.base, col.dark);
+  ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 0.25;
+  for (let x = -16; x < -2; x += 2.6) { ctx.beginPath(); ctx.ellipse(x, 0, 0.7, 2.7, 0, -1.4, 1.4); ctx.stroke(); }
+  // cánh gấp dọc lưng
+  ctx.fillStyle = col.wing;
+  ctx.beginPath(); ctx.moveTo(6, -2); ctx.quadraticCurveTo(-8, -3.4, -23, -0.4); ctx.quadraticCurveTo(-8, 3.4, 6, 2); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = col.dark; ctx.lineWidth = 0.16;
+  for (const y of [-1.2, 0, 1.2]) { ctx.beginPath(); ctx.moveTo(5, y * 0.6); ctx.quadraticCurveTo(-8, y * 1.2, -21, y * 0.2); ctx.stroke(); }
+  // khiên ngực + đầu
+  ell(ctx, 9, 0, 5, 3.4, light, col.hi, col.base, col.dark);
+  ctx.strokeStyle = col.stripe; ctx.lineWidth = 0.55;
+  for (const s of [1, -1]) { ctx.beginPath(); ctx.moveTo(5, s * 1.9); ctx.quadraticCurveTo(10, s * 2.5, 13.5, s * 1.7); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(4.5, 0); ctx.lineTo(13.5, 0); ctx.stroke();
+  ell(ctx, 15.8, 0, 3.4, 2.9, light, col.hi, col.base, col.dark);
+  for (const s of [1, -1]) { ell(ctx, 16.6, s * 2.3, 1.5, 1.05, light, '#9a7a40', '#4a3014', '#140c04'); spec(ctx, 16.6, s * 2.3, 1.5, 1.05, light, 0.55); }
+  spec(ctx, 9, 0, 5, 3.4, light, 0.3);
+}
+
+function drawMantis(ctx, c, light) {
+  const col = c.col, k = c.spec.length / 60; ctx.scale(k, k);
+  const sway = Math.sin(c.t * 2.4 + c.seed * 9) * (c.speed > 0.5 ? 1.1 : 0.35);
+  // bụng + cánh lá
+  ell(ctx, -17, sway * 0.4, 13, 4.2, light, col.hi, col.base, col.dark);
+  ctx.fillStyle = col.wing;
+  ctx.beginPath(); ctx.moveTo(-4, -2.6); ctx.quadraticCurveTo(-18, -5.2, -31, sway * 0.4); ctx.quadraticCurveTo(-18, 5.2, -4, 2.6); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = col.dark; ctx.lineWidth = 0.18;
+  for (const y of [-2.4, -1, 0, 1, 2.4]) { ctx.beginPath(); ctx.moveTo(-5, y * 0.5); ctx.quadraticCurveTo(-18, y * 1.5, -29, sway * 0.4); ctx.stroke(); }
+  // ngực trước dài, mảnh
+  ctx.strokeStyle = col.base; ctx.lineCap = 'round'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(6, sway, 19, sway * 0.6); ctx.stroke();
+  ctx.strokeStyle = col.hi; ctx.lineWidth = 0.7;
+  ctx.beginPath(); ctx.moveTo(-5, -0.4); ctx.quadraticCurveTo(6, sway - 0.4, 18, sway * 0.6 - 0.4); ctx.stroke();
+  // hai càng (chân bắt mồi) gập lại, thỉnh thoảng vung ra
+  const phase = (c.t + c.seed * 20) % 7, strike = phase < 0.35 ? Math.sin(phase / 0.35 * Math.PI) : 0;
+  for (const s of [1, -1]) {
+    const ex = 19 + strike * 5, ey = s * (9 - strike * 3), hx = 24 + strike * 12, hy = s * (4 - strike * 1.5);
+    ctx.strokeStyle = col.base; ctx.lineWidth = 2.1;
+    ctx.beginPath(); ctx.moveTo(15, s * 1.2); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.strokeStyle = col.dark; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx - 1, s * 7.5, hx - 5 + strike * 3, s * 7); ctx.stroke();
+    for (let i = 1; i < 6; i++) { const px = ex + (hx - ex) * i / 6, py = ey + (hy - ey) * i / 6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 0.6, py - s * 1.8); ctx.stroke(); }
+  }
+  // đầu tam giác quay nhìn con trỏ
+  const W = c.world, cur = W.cursor;
+  let look = Math.sin(c.t * 0.7 + c.seed * 5) * 0.5;
+  if (cur.inside) { let a = Math.atan2(cur.y - c.y, cur.x - c.x) - c.h; a = Math.atan2(Math.sin(a), Math.cos(a)); look = clamp(a, -1.1, 1.1); }
+  ctx.save(); ctx.translate(20.5, sway * 0.6); ctx.rotate(look);
+  ctx.fillStyle = col.base;
+  ctx.beginPath(); ctx.moveTo(5, 0); ctx.quadraticCurveTo(1, 2, -0.5, 4.4); ctx.quadraticCurveTo(-1.5, 0, -0.5, -4.4); ctx.quadraticCurveTo(1, -2, 5, 0); ctx.fill();
+  for (const s of [1, -1]) { ell(ctx, 0.7, s * 3.4, 1.55, 1.45, light, col.eyeHi, col.eye, col.dark); spec(ctx, 0.7, s * 3.4, 1.55, 1.45, light, 0.5); }
+  ctx.strokeStyle = col.dark; ctx.lineWidth = 0.25;
+  for (const s of [1, -1]) { ctx.beginPath(); ctx.moveTo(3.2, s * 0.8); ctx.quadraticCurveTo(11, s * 3, 17, s * (6 + Math.sin(c.t * 3 + s))); ctx.stroke(); }
+  ctx.restore();
+}
+
+function dragonWing(ctx, col, len, wid) {
+  ctx.fillStyle = col.wing;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(wid, len * 0.3, wid * 1.2, len * 0.9, 0, len); ctx.bezierCurveTo(-wid, len * 0.85, -wid * 0.6, len * 0.3, 0, 0); ctx.fill();
+  ctx.strokeStyle = col.vein; ctx.lineWidth = 0.18;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(wid * 0.9, len * 0.5, 0, len); ctx.stroke();
+  for (let i = 1; i < 7; i++) { ctx.beginPath(); ctx.moveTo(wid * 0.55 * Math.sin(i / 7 * Math.PI), len * i / 7); ctx.lineTo(-wid * 0.55 * Math.sin(i / 7 * Math.PI), len * (i / 7 + 0.06)); ctx.stroke(); }
+  ctx.fillStyle = col.dark; ctx.beginPath(); ctx.ellipse(wid * 0.35, len * 0.84, 0.55, 2.2, -0.15, 0, TAU); ctx.fill();
+}
+function drawDragonfly(ctx, c, light) {
+  const col = c.col, k = c.spec.length / 55; ctx.scale(k, k);
+  const flying = c.alt > 0.05;
+  for (const s of [1, -1]) for (const [x, back, len] of [[7, 0.06, 36], [1, 0.3, 33]]) {
+    for (let g = 0; g < (flying ? 3 : 1); g++) { // đang bay: vẽ nhiều vị trí mờ để tạo cảm giác đập cánh
+      ctx.save(); ctx.translate(x, s * 1.6);
+      ctx.scale(1, s);
+      const beat = flying ? Math.sin(c.t * 55 + (x > 3 ? 0 : 2.2) + g * 2.1) * 0.28 : 0;
+      ctx.rotate(back + beat);
+      if (flying) ctx.globalAlpha *= 0.42;
+      dragonWing(ctx, col, len, 5.2);
+      ctx.restore();
+    }
+  }
+  // bụng dài phân đốt
+  const bend = Math.sin(c.t * 1.7 + c.seed * 8) * 1.2;
+  for (let i = 0; i < 9; i++) {
+    const x = -2 - i * 3.6, y = bend * (i / 9) ** 2;
+    ell(ctx, x, y, 2.4, 1.75 - i * 0.09, light, col.hi, i % 2 ? col.base : col.mid, col.dark);
+  }
+  ell(ctx, 6, 0, 6, 3.4, light, col.hi, col.base, col.dark);
+  spec(ctx, 6, 0, 6, 3.4, light, 0.4);
+  ell(ctx, 13, 0, 2.6, 3, light, col.hi, col.base, col.dark);
+  for (const s of [1, -1]) { ell(ctx, 14, s * 2.5, 2.7, 2.6, light, col.eyeHi, col.eye, col.dark); spec(ctx, 14, s * 2.5, 2.7, 2.6, light, 0.6); }
+}
+
+function mothWing(ctx, col, s, c) {
+  // cánh sau
+  ctx.fillStyle = col.hind;
+  ctx.beginPath(); ctx.moveTo(-1, s * 1); ctx.bezierCurveTo(-2, s * 12, -12, s * 17, -15, s * 10); ctx.bezierCurveTo(-17, s * 5, -9, s * 1, -4, s * 0.5); ctx.fill();
+  // cánh trước
+  const g = ctx.createLinearGradient(4, 0, -6, s * 22);
+  g.addColorStop(0, col.dark); g.addColorStop(0.45, col.base); g.addColorStop(1, col.edge);
+  ctx.fillStyle = g;
+  const fore = () => { ctx.beginPath(); ctx.moveTo(4, s * 1); ctx.bezierCurveTo(9, s * 10, 5, s * 21, -1, s * 24); ctx.bezierCurveTo(-8, s * 20, -11, s * 8, -7, s * 1); ctx.closePath(); };
+  fore(); ctx.fill();
+  ctx.save(); fore(); ctx.clip();
+  ctx.strokeStyle = col.band; ctx.lineWidth = 1.1;
+  for (const r of [9, 15.5]) { ctx.beginPath(); for (let i = 0; i <= 14; i++) { const x = 8 - i * 1.3, y = s * (r + Math.sin(i * 1.9) * 1.1); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+  ctx.fillStyle = col.spot; ctx.beginPath(); ctx.ellipse(-0.5, s * 12.5, 1.7, 2.1, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = col.dark; ctx.beginPath(); ctx.ellipse(-0.5, s * 12.5, 0.75, 0.95, 0, 0, TAU); ctx.fill();
+  // bụi phấn trên cánh
+  ctx.fillStyle = col.dust;
+  for (let i = 0; i < 40; i++) { const u = (i * 0.618) % 1, v = (i * 0.377) % 1; ctx.fillRect(6 - u * 15, s * (2 + v * 20), 0.5, 0.5); }
+  ctx.restore();
+}
+function drawMoth(ctx, c, light) {
+  const col = c.col, k = c.spec.length / 22; ctx.scale(k, k);
+  const flying = c.alt > 0.05;
+  const flap = flying ? 0.28 + 0.72 * Math.abs(Math.sin(c.t * 24 + c.seed * 9)) : c.state === 'dragged' ? 0.4 + 0.6 * Math.abs(Math.sin(c.t * 30)) : 1;
+  for (const s of [1, -1]) { ctx.save(); ctx.scale(1, flap); mothWing(ctx, col, s, c); ctx.restore(); }
+  // thân lông
+  ell(ctx, -5, 0, 6.5, 2.1, light, col.fur, col.base, col.dark);
+  ell(ctx, 3, 0, 3.8, 2.8, light, col.fur, col.base, col.dark);
+  ctx.strokeStyle = col.fur; ctx.lineWidth = 0.2;
+  for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; ctx.beginPath(); ctx.moveTo(3 + Math.cos(a) * 3, Math.sin(a) * 2.2); ctx.lineTo(3 + Math.cos(a) * 4.4, Math.sin(a) * 3.4); ctx.stroke(); }
+  ell(ctx, 7.2, 0, 1.8, 1.9, light, col.fur, col.base, col.dark);
+  for (const s of [1, -1]) ell(ctx, 7.8, s * 1.5, 0.9, 0.9, light, '#888', '#222', '#000');
+  // râu hình lông chim
+  ctx.strokeStyle = col.dark; ctx.lineWidth = 0.3;
+  for (const s of [1, -1]) {
+    ctx.beginPath(); ctx.moveTo(8.2, s * 0.8); ctx.quadraticCurveTo(13, s * 2, 16, s * 7); ctx.stroke();
+    for (let i = 2; i < 9; i++) { const u = i / 9, x = (1 - u) * (1 - u) * 8.2 + 2 * u * (1 - u) * 13 + u * u * 16, y = s * ((1 - u) * (1 - u) * 0.8 + 2 * u * (1 - u) * 2 + u * u * 7); ctx.beginPath(); ctx.moveTo(x - 0.9, y + s * 0.7); ctx.lineTo(x, y); ctx.lineTo(x + 0.9, y - s * 0.7); ctx.stroke(); }
+  }
+}
+
+// ===== mẫu màu đổi được =====
+export const VARIANTS = {
+  ladybug: [
+    { name: 'Đỏ', hi: '#ff7a52', base: '#d42a10', dark: '#6e0f02' },
+    { name: 'Cam', hi: '#ffc266', base: '#e87408', dark: '#7a3402' },
+    { name: 'Vàng', hi: '#fff080', base: '#e6bc08', dark: '#7a6002' },
+  ],
+  grasshopper: [
+    { name: 'Xanh lá', hi: '#b6dc72', base: '#6a9a30', dark: '#2c4610', wing: 'rgba(110,150,50,0.88)', stripe: '#d8e8a0', leg: '#5c8428' },
+    { name: 'Nâu đất', hi: '#c8a878', base: '#8a6838', dark: '#3c2a12', wing: 'rgba(130,100,60,0.9)', stripe: '#e0cca0', leg: '#7a5a30' },
+    { name: 'Vàng lúa', hi: '#eede8a', base: '#b89c34', dark: '#554408', wing: 'rgba(176,150,56,0.9)', stripe: '#fff0b0', leg: '#9c842c' },
+  ],
+  mantis: [
+    { name: 'Xanh lá', hi: '#bfe87a', base: '#6fa82e', dark: '#2e5010', wing: 'rgba(104,160,44,0.9)', eye: '#7aa030', eyeHi: '#d8f0a0', leg: '#66982c' },
+    { name: 'Nâu lá khô', hi: '#cdaa76', base: '#8c6434', dark: '#3c240c', wing: 'rgba(130,92,48,0.92)', eye: '#7a5628', eyeHi: '#e0c090', leg: '#80582c' },
+    { name: 'Hồng hoa lan', hi: '#fff0f4', base: '#e8a0b8', dark: '#8a3c5c', wing: 'rgba(240,184,204,0.92)', eye: '#b86a86', eyeHi: '#ffe0ea', leg: '#e0a0b6' },
+  ],
+  dragonfly: [
+    { name: 'Đỏ ớt', hi: '#ff9a70', base: '#c8301a', mid: '#a02010', dark: '#400802', eye: '#8a1c0c', eyeHi: '#ff8c68', wing: 'rgba(255,200,170,0.28)', vein: 'rgba(110,30,10,0.55)' },
+    { name: 'Xanh lam', hi: '#9ad8ff', base: '#1c78c0', mid: '#0c3c68', dark: '#04162c', eye: '#106098', eyeHi: '#90e0ff', wing: 'rgba(190,225,255,0.28)', vein: 'rgba(20,50,90,0.55)' },
+    { name: 'Xanh ngọc', hi: '#b0ffd0', base: '#209a68', mid: '#0c4a34', dark: '#022014', eye: '#2c8850', eyeHi: '#c0ffb0', wing: 'rgba(200,255,225,0.26)', vein: 'rgba(20,80,50,0.55)' },
+    { name: 'Vàng kim', hi: '#ffe890', base: '#c8981c', mid: '#30240a', dark: '#201402', eye: '#8a6a14', eyeHi: '#ffe070', wing: 'rgba(255,230,150,0.3)', vein: 'rgba(100,70,10,0.55)' },
+  ],
+  moth: [
+    { name: 'Nâu xám', base: '#8a7a68', dark: '#40342a', edge: '#b0a08a', hind: '#a89880', band: 'rgba(52,40,30,0.65)', spot: '#d8c8a8', dust: 'rgba(235,225,200,0.5)', fur: '#c0b098' },
+    { name: 'Vàng đất', base: '#c09040', dark: '#5a3810', edge: '#e0bc70', hind: '#d8a850', band: 'rgba(110,56,10,0.65)', spot: '#fff0b8', dust: 'rgba(255,240,180,0.55)', fur: '#e8c880' },
+    { name: 'Trắng ngà', base: '#e4e0d4', dark: '#9a948a', edge: '#faf8f0', hind: '#eeeae0', band: 'rgba(120,112,100,0.45)', spot: '#8a8278', dust: 'rgba(90,84,76,0.35)', fur: '#ffffff' },
+    { name: 'Xanh trăng (luna)', base: '#a8dcb0', dark: '#5a8a70', edge: '#d8f4c8', hind: '#bce8c0', band: 'rgba(90,60,110,0.4)', spot: '#f4e080', dust: 'rgba(255,255,255,0.55)', fur: '#f0fff0' },
+    { name: 'Đỏ tía', base: '#8c3440', dark: '#340c18', edge: '#c06860', hind: '#e0703c', band: 'rgba(30,5,10,0.7)', spot: '#ffd890', dust: 'rgba(255,180,150,0.45)', fur: '#c05860' },
+  ],
+};
+
+const ROACH_VN = { dark: '#140602', belly: '#2e1006', wingIn: '#5e2410', wing: '#451708', wingEdge: '#240a02', pronHi: '#8a4a28', pron: '#4a1c0a', pronEdge: '#240a02', pronCenter: '#2a0c04', head: '#3a1406' };
+
+Object.assign(SPECIES, {
+  taroach: {
+    name: 'Gián ta (cánh nâu sẫm)', length: 28, layout: 'roach', walk: [50, 170], run: 800, accel: 4500,
+    turnJitter: 2.2, turnRate: 9, pauseRate: 0.42, pause: [1, 7], walkTime: [0.4, 2],
+    stepThr: 0.2, swing: 0.03, legW: 0.48, legColor: '#2e0e04', fearR: 100, flee: 'run', hairy: true,
+    shadow: 1.8, splat: ['rgba(235,225,180,0.9)', 'rgba(90,45,15,0.8)'], hitPad: 2,
+    draw(ctx, c, light) { drawRoach(ctx, c, light, ROACH_VN); },
+    antenna(ctx, c) { antennaLong(ctx, c, '#2a0e04', 1.15, 0.5, 0.2); },
+  },
+  blacknymph: {
+    name: 'Gián đen con', length: 8, layout: 'roach', walk: [30, 90], run: 250, accel: 2000,
+    turnJitter: 4, turnRate: 12, pauseRate: 0.45, pause: [0.4, 3], walkTime: [0.3, 1.8],
+    stepThr: 0.2, swing: 0.032, legW: 0.2, legColor: '#1c100a', fearR: 55, flee: 'run', hairy: true,
+    shadow: 0.6, widthRatio: 0.34, splat: ['rgba(215,205,160,0.8)', 'rgba(50,35,20,0.75)'], hitPad: 5,
+    draw(ctx, c, light) { drawNymph(ctx, c, light); },
+    antenna(ctx, c) { antennaLong(ctx, c, '#1c100a', 0.95, 0.46, 0.08); },
+  },
+  grasshopper: {
+    name: 'Châu chấu', length: 40, layout: 'hopper', walk: [10, 30], run: 70, accel: 300,
+    turnJitter: 1.4, turnRate: 4, pauseRate: 0.7, pause: [1, 7], walkTime: [0.6, 2.5],
+    stepThr: 0.14, swing: 0.1, legW: 0.75, legColor: '#5c8428', fearR: 90, flee: 'jump', jumpRate: 0.09, jumpDist: [90, 260],
+    shadow: 2.0, widthRatio: 0.2, hitK: 0.45, splatK: 0.55, splat: ['rgba(170,190,70,0.8)', 'rgba(80,90,20,0.75)'], hitPad: 3, variants: VARIANTS.grasshopper,
+    draw(ctx, c, light) { drawGrasshopper(ctx, c, light); },
+    antenna(ctx, c) { antennaLong(ctx, c, c.col.dark, 0.5, 0.45, 0.28); },
+  },
+  mantis: {
+    name: 'Bọ ngựa', length: 60, layout: 'mantis', walk: [6, 22], run: 80, accel: 150,
+    turnJitter: 1.2, turnRate: 2.5, pauseRate: 0.65, pause: [1.5, 8], walkTime: [1, 4],
+    stepThr: 0.12, swing: 0.16, legW: 0.85, legColor: '#66982c', fearR: 0, flee: null,
+    shadow: 2.6, widthRatio: 0.14, hitK: 0.36, splatK: 0.35, splat: ['rgba(170,200,80,0.8)', 'rgba(80,90,20,0.75)'], hitPad: 3, variants: VARIANTS.mantis,
+    draw(ctx, c, light) { drawMantis(ctx, c, light); },
+  },
+  dragonfly: {
+    name: 'Chuồn chuồn', length: 55, layout: 'dragonfly', walk: [0, 0], run: 40, accel: 2000,
+    turnJitter: 1, turnRate: 6, pauseRate: 1, pause: [1.5, 6], walkTime: [0.2, 0.6],
+    stepThr: 0.2, swing: 0.06, legW: 0.6, legColor: '#1c140c', fearR: 80, flee: 'fly',
+    canFly: true, flyRate: 0.3, flyStyle: 'dart', flySpeed: [350, 800], flyTime: [5, 14],
+    shadow: 2.0, widthRatio: 0.12, hitK: 0.38, splatK: 0.35, splat: ['rgba(190,200,120,0.7)', 'rgba(60,50,20,0.7)'], hitPad: 4, variants: VARIANTS.dragonfly,
+    draw(ctx, c, light) { drawDragonfly(ctx, c, light); },
+  },
+  moth: {
+    name: 'Bướm đêm', length: 22, layout: 'moth', walk: [4, 12], run: 30, accel: 200,
+    turnJitter: 2, turnRate: 6, pauseRate: 0.85, pause: [2, 12], walkTime: [0.3, 1.5],
+    stepThr: 0.2, swing: 0.09, legW: 0.35, legColor: '#3a2c20', fearR: 55, flee: 'fly',
+    canFly: true, flyRate: 0.12, flyStyle: 'flutter', flySpeed: [120, 320], flyTime: [3, 9],
+    shadow: 1.2, widthRatio: 0.7, splat: ['rgba(220,200,150,0.75)', 'rgba(110,90,60,0.7)'], hitPad: 4, variants: VARIANTS.moth,
+    draw(ctx, c, light) { drawMoth(ctx, c, light); },
+  },
+});
+SPECIES.ladybug.variants = VARIANTS.ladybug;
 
 // Tạo loài từ nhân vật tự tạo
 export function customSpecies(def) {

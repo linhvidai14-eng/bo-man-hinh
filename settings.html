@@ -73,7 +73,7 @@
     <p class="hint">Nhấp vào con vật để <b>đập bẹp</b>, giữ chuột rồi kéo để <b>nhấc nó lên</b> (thả tay khi đang vung sẽ ném nó đi). Kích thước và tốc độ theo con vật thật — hãy nhập đúng cỡ màn hình ở tab <i>Cài đặt chung</i>.</p>
     <div class="grid" id="speciesGrid"></div>
     <h3 style="margin:26px 0 6px">💥 Hiệu ứng hỏng màn hình</h3>
-    <p class="hint">Bấm <b>Chọn</b> một hiệu ứng, sau đó <b>giữ phím Ctrl và bấm chuột</b> vào đúng chỗ muốn đặt trên màn hình (đặt bao nhiêu lần cũng được). Hoặc đưa chuột tới chỗ đó rồi bấm <kbd>Ctrl+Alt+E</kbd>. Khi không chọn hiệu ứng nào, Ctrl+Click hoạt động bình thường với các app khác.</p>
+    <p class="hint">Bấm <b>Chọn</b> một hiệu ứng, rồi <b>bấm chuột</b> vào đúng chỗ muốn đặt trên màn hình (đặt bao nhiêu lần cũng được). <b>Chuột phải</b> hoặc <kbd>Esc</kbd> để thôi. Muốn giữ phím rồi mới bấm (Ctrl / Alt / Shift) thì đổi ở <i>Cài đặt chung → Cách đặt hiệu ứng</i>.</p>
     <div class="grid" id="fxGrid"></div>
     <div class="row" style="margin-top:10px"><button class="b" id="fxNone">Bỏ chọn hiệu ứng</button><button class="b d" id="fxClear">Xoá mọi hiệu ứng</button></div>
   </section>
@@ -126,7 +126,7 @@
 
   <section id="general">
     <label class="f"><span>Cỡ màn hình (inch, đường chéo)<small>để con vật đúng kích thước ngoài đời</small></span><input type="number" id="gInches" min="10" max="100" step="0.1"></label>
-    <label class="f"><span>Phóng to so với thật <b id="gSizeV"></b></span><input type="range" id="gSize" min="0.5" max="4" step="0.1"></label>
+    <label class="f"><span>Phóng to so với thật <b id="gSizeV"></b></span><input type="range" id="gSize" min="0.4" max="5" step="0.05"></label>
     <label class="f"><span>Nhân tốc độ <b id="gSpeedV"></b></span><input type="range" id="gSpeed" min="0.2" max="3" step="0.1"></label>
     <label class="f"><span>Bò theo con trỏ chuột</span><input type="checkbox" id="gFollow"></label>
     <label class="f"><span>Gián / ruồi / nhện sợ chuột</span><input type="checkbox" id="gFear"></label>
@@ -137,6 +137,8 @@
     <label class="f"><span>Giọt nước tự đọng (mưa nhẹ)</span><input type="checkbox" id="gRain"></label>
     <label class="f"><span>Số con tối đa mỗi màn hình</span><input type="number" id="gMax" min="10" max="3000"></label>
     <label class="f"><span>Hiện thanh điều khiển nổi<small>thanh nút trên màn hình; bật/tắt nhanh bằng Ctrl+Alt+H</small></span><input type="checkbox" id="gBar"></label>
+    <label class="f"><span>Tự ẩn thanh điều khiển<small>thu vào mép trên/dưới, rê chuột sát mép để gọi lại</small></span><input type="checkbox" id="gAutoHide"></label>
+    <label class="f"><span>Cách đặt hiệu ứng hỏng màn<small>khi đã chọn một hiệu ứng</small></span><select id="gFxKey"><option value="none">Bấm chuột trái (chuột phải / Esc để thôi)</option><option value="ctrl">Giữ Ctrl + bấm chuột</option><option value="alt">Giữ Alt + bấm chuột</option><option value="shift">Giữ Shift + bấm chuột</option></select></label>
     <label class="f"><span>Mở cửa sổ này khi khởi động app</span><input type="checkbox" id="gOpenStart"></label>
     <label class="f"><span>Khởi động cùng Windows</span><input type="checkbox" id="gLogin"></label>
     <label class="f"><span>Thả sẵn khi mở app<small>số kiến đen</small></span><input type="number" id="gStartAnt" min="0" max="500"></label>
@@ -158,10 +160,10 @@
   <section id="help" class="help">
     <h2>Điều khiển app ở đâu?</h2>
     <ul>
-      <li><b>Thanh điều khiển nổi</b> ở cạnh dưới màn hình: Thả con vật, Nhân vật, Ẩn/Hiện, Dừng, Theo chuột, Dọn, Cài đặt, Hướng dẫn, Tắt. Giữ chấm bên trái để <b>kéo thanh đi chỗ khác</b>, bấm con kiến 🐜 để <b>thu gọn</b> thành một nút tròn.</li>
+      <li><b>Thanh điều khiển nổi</b> ở cạnh dưới màn hình: Thả con vật, Nhân vật, Hiệu ứng, Ẩn bọ, Dừng, Theo chuột, Dọn, Nhỏ / To, Tự ẩn, Ẩn thanh, Cài đặt, Hướng dẫn, Tắt. Giữ chỗ trống trên thanh để <b>kéo đi bất cứ đâu</b>, bấm con kiến 🐜 để <b>thu gọn</b> thành một nút tròn.</li>
       <li><b>Biểu tượng con kiến ở khay hệ thống</b> (góc phải thanh taskbar, có thể nằm trong mũi tên ˄): bấm trái mở Cài đặt, bấm phải mở menu.</li>
       <li><b>Mở lại app sau khi đã tắt</b>: Start Menu → <i>Bo Man Hinh</i>, biểu tượng ngoài Desktop, hoặc phím <kbd>Ctrl+Alt+Shift+B</kbd>.</li>
-      <li><b>Hiệu ứng hỏng màn</b> (vỡ kính, sọc ngang/dọc, loang nước, mực tràn, điểm chết, nhiễu): bấm <b>💥 Hiệu ứng</b> trên thanh, chọn loại, rồi <b>giữ Ctrl + bấm chuột</b> vào chỗ muốn đặt. Xoá bằng nút Dọn hoặc trong menu Hiệu ứng.</li>
+      <li><b>Hiệu ứng hỏng màn</b> (vỡ kính, sọc ngang/dọc, loang nước, mực tràn, điểm chết, nhiễu): bấm <b>💥 Hiệu ứng</b> trên thanh, chọn loại, rồi <b>bấm chuột</b> vào chỗ muốn đặt (chuột phải hoặc Esc để thôi). Xoá bằng nút Dọn hoặc trong menu Hiệu ứng.</li>
       <li>Lỡ ẩn thanh điều khiển: bấm <kbd>Ctrl+Alt+H</kbd> hoặc mở lại app từ Start Menu (app tự hiện lại thanh).</li>
     </ul>
     <h2>Thao tác với con vật</h2>

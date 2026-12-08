@@ -1,6 +1,6 @@
 # Bọ Màn Hình 🐜
 
-Côn trùng giả lập bò trên màn hình Windows, đúng kích thước và tốc độ ngoài đời: kiến, gián, ruồi, nhện, bọ rùa, giọt nước, nước loang trong màn. Thêm hiệu ứng "màn hình hỏng" (vỡ kính, sọc, loang mực) và nhân vật tự tạo từ ảnh, kể cả dựng 3D bằng AI.
+Côn trùng giả lập bò trên màn hình Windows, đúng kích thước và tốc độ ngoài đời: kiến, gián, ruồi, nhện, bọ rùa, châu chấu, bọ ngựa, chuồn chuồn, bướm đêm, giọt nước, nước loang trong màn. Thêm hiệu ứng "màn hình hỏng" (vỡ kính, sọc, loang mực) và nhân vật tự tạo từ ảnh, kể cả dựng 3D bằng AI.
 
 > **Phần mềm phi thương mại**, làm ra để **trêu bạn bè, vui chơi và học tập** (mô phỏng chuyển động, đồ hoạ, Electron, three.js). Không bán, không dùng cho mục đích thương mại. Xem [LICENSE](LICENSE).
 >
@@ -27,10 +27,13 @@ Yêu cầu: Windows 10/11 64-bit. Hiệu ứng 3D cần card đồ hoạ hỗ tr
 - **Thanh điều khiển nổi** ở cạnh dưới màn hình gồm các nút:
   - **＋ Thả**: chọn loài hoặc nhân vật
   - **★ Nhân vật**, **💥 Hiệu ứng**
-  - **Ẩn/Hiện**, **Dừng**, **Theo chuột**, **Dọn**
+  - **Ẩn bọ**, **Dừng**, **Theo chuột**, **Dọn**
+  - **➖ Nhỏ / ➕ To**: chỉnh cỡ con vật
+  - **📌 Tự ẩn**: thanh thu vào mép màn hình, rê chuột sát mép đó để gọi lại
+  - **✕ Ẩn thanh**: ẩn hẳn (Ctrl+Alt+H để hiện)
   - **Cài đặt**, **Hướng dẫn**, **Tắt**
 - Cách dùng thanh:
-  - Kéo dải chấm bên trái để di chuyển thanh.
+  - Giữ chỗ trống trên thanh để kéo đi bất cứ đâu.
   - Bấm 🐜 để thu gọn thanh thành nút tròn.
   - **Ctrl+Alt+H** ẩn hoặc hiện thanh.
 - **Cửa sổ Cài đặt** có các tab: Thả con vật · Nhân vật tự tạo · Cài đặt chung · Phím tắt · Nâng cao · Hướng dẫn.
@@ -48,9 +51,11 @@ Cửa sổ phủ trong suốt và luôn nằm trên cùng. Chuột vẫn bấm x
 | Nhấp vào giọt nước | giọt văng tung toé |
 | Kéo giọt nước | kéo giọt đi, để lại vệt |
 
-## Hiệu ứng hỏng màn hình (Ctrl+Click)
+## Hiệu ứng hỏng màn hình
 
-Bấm **💥 Hiệu ứng** và chọn một loại. Sau đó **giữ Ctrl và bấm chuột** vào chỗ muốn đặt, đặt bao nhiêu lần cũng được. Cách khác: đưa chuột tới chỗ đó rồi bấm **Ctrl+Alt+E**.
+Bấm **💥 Hiệu ứng** và chọn một loại. Sau đó **bấm chuột** vào chỗ muốn đặt, đặt bao nhiêu lần cũng được. **Chuột phải** hoặc **Esc** để thôi. Cách khác: đưa chuột tới chỗ đó rồi bấm **Ctrl+Alt+E**.
+
+Muốn giữ phím rồi mới bấm (Ctrl, Alt hoặc Shift) thì đổi trong menu Hiệu ứng → **Cách đặt**, hoặc trong Cài đặt chung. Cách này giúp bạn vẫn dùng chuột bình thường khi không giữ phím.
 
 | Hiệu ứng | Mô tả |
 |---|---|
@@ -61,7 +66,7 @@ Bấm **💥 Hiệu ứng** và chọn một loại. Sau đó **giữ Ctrl và b
 | Điểm chết / kẹt màu | vài điểm ảnh đen hoặc kẹt màu |
 | Nhiễu chớp | khối nhiễu màu chớp ngẫu nhiên |
 
-Khi chưa chọn hiệu ứng nào, Ctrl+Click hoạt động bình thường với các ứng dụng khác. Nút **Dọn** xoá hết mọi thứ trên màn.
+Nút **Dọn** xoá hết mọi thứ trên màn.
 
 ## Phím tắt mặc định
 
@@ -91,7 +96,15 @@ Khi chưa chọn hiệu ứng nào, Ctrl+Click hoạt động bình thường v�
 | Ruồi nhà | 7 mm | bò, bay 0.5–1.4 m/s, đứng chà chân |
 | Bọ rùa | 7 mm | 8–18 mm/s |
 | Nhện nhà | thân 9 mm | lao nhanh rồi đứng im |
+| Gián ta | 28 mm | chạy ~0.8 m/s |
+| Gián đen con | 8 mm | chạy ~25 cm/s |
+| Châu chấu | 40 mm | đi chậm, búng nhảy xa |
+| Bọ ngựa | 60 mm | đi lắc lư, quay đầu nhìn con trỏ |
+| Chuồn chuồn | 55 mm | lao thẳng rồi đứng lơ lửng |
+| Bướm đêm | 22 mm | bay chập chờn, đậu lâu |
 | Giọt nước | 1–4 mm | đọng, trượt kiểu "dính rồi trượt", nhập vào nhau |
+
+Bọ rùa, châu chấu, bọ ngựa, chuồn chuồn và bướm đêm có **nhiều mẫu màu**: chọn ở tab *Thả con vật*, hoặc để ngẫu nhiên.
 
 **Để kích thước đúng như ngoài đời, nhập đúng cỡ màn hình (inch) trong Cài đặt chung.**
 

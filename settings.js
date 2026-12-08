@@ -10,9 +10,22 @@ const BUILTIN = [
   ['fly', 'Ruồi nhà', '7 mm · biết bay, chà chân', 'fly'],
   ['ladybug', 'Bọ rùa', '7 mm · chậm rãi', null],
   ['spider', 'Nhện nhà', 'thân 9 mm · sải chân 35 mm', 'spider'],
+  ['taroach', 'Gián ta (cánh nâu sẫm)', '28 mm · chạy nhanh', null],
+  ['blacknymph', 'Gián đen con', '8 mm · chưa có cánh', null],
+  ['grasshopper', 'Châu chấu', '40 mm · búng nhảy', null],
+  ['mantis', 'Bọ ngựa', '60 mm · lắc lư, quay đầu nhìn chuột', null],
+  ['dragonfly', 'Chuồn chuồn', '55 mm · lao và đứng lơ lửng', null],
+  ['moth', 'Bướm đêm', '22 mm · bay chập chờn', null],
   ['drop', 'Giọt nước trên kính', 'đọng, trượt, để lại vệt', 'drop'],
   ['leak', 'Nước loang trong màn hình', 'vệt loang lớn dần, viền cầu vồng', null],
 ];
+const VARIANT_NAMES = {
+  ladybug: ['Đỏ', 'Cam', 'Vàng'],
+  grasshopper: ['Xanh lá', 'Nâu đất', 'Vàng lúa'],
+  mantis: ['Xanh lá', 'Nâu lá khô', 'Hồng hoa lan'],
+  dragonfly: ['Đỏ ớt', 'Xanh lam', 'Xanh ngọc', 'Vàng kim'],
+  moth: ['Nâu xám', 'Vàng đất', 'Trắng ngà', 'Xanh trăng (luna)', 'Đỏ tía'],
+};
 const HK_LABEL = {
   bar: 'Hiện / ẩn thanh điều khiển', effect: 'Đặt hiệu ứng đang chọn tại con trỏ', toggle: 'Ẩn / hiện tất cả', settings: 'Mở cài đặt', quit: 'Tắt ứng dụng', clear: 'Dọn sạch màn hình',
   follow: 'Bật/tắt bò theo chuột', pause: 'Tạm dừng / tiếp tục', ant: 'Thả kiến', roach: 'Thả gián',
@@ -38,6 +51,15 @@ function renderSpecies() {
     const hkText = hk && cfg.hotkeys[hk] ? ` · <kbd>${cfg.hotkeys[hk].replace(/Control/g, 'Ctrl')}</kbd>` : '';
     d.innerHTML = `<h3>${name}</h3><div class="meta">${meta}${hkText}</div>
       <div class="row"><input type="number" min="1" max="500" value="${cfg.spawnCount[key] || 1}"> <button class="b p">Thả</button></div>`;
+    const vs = VARIANT_NAMES[key];
+    if (vs) {
+      const sel = document.createElement('select'); sel.title = 'Mẫu màu';
+      sel.innerHTML = ['Màu ngẫu nhiên', ...vs].map((n, i) => `<option value="${i - 1}">${n}</option>`).join('');
+      sel.value = String((cfg.variants || {})[key] ?? -1);
+      sel.onchange = () => save({ variants: { [key]: +sel.value } });
+      sel.style.cssText = 'margin-bottom:8px;width:100%';
+      d.insertBefore(sel, d.querySelector('.row'));
+    }
     const inp = d.querySelector('input');
     inp.onchange = () => save({ spawnCount: { [key]: Math.max(1, +inp.value) } });
     d.querySelector('button').onclick = () => api.cmd({ type: 'spawn', species: key, count: Math.max(1, +inp.value) });
@@ -60,7 +82,7 @@ function renderFx() {
     const d = document.createElement('div'); d.className = 'card';
     const on = cfg.effectTool === k;
     d.innerHTML = `<h3>${name}</h3><div class="meta">${meta}</div><div class="row">
-      <button class="b ${on ? 'p' : ''}">${on ? '✓ Đang chọn' : 'Chọn (Ctrl+Click)'}</button><button class="b">Đặt giữa màn</button></div>`;
+      <button class="b ${on ? 'p' : ''}">${on ? '✓ Đang chọn' : 'Chọn'}</button><button class="b">Đặt giữa màn</button></div>`;
     const [bSel, bNow] = d.querySelectorAll('button');
     bSel.onclick = () => save({ effectTool: on ? null : k }).then(renderFx);
     bNow.onclick = () => api.cmd({ type: 'effect', kind: k, center: true });
@@ -92,6 +114,8 @@ function bindGeneral() {
   bind('gMax', 'maxCreatures', 'value', Number);
   bind('gLogin', 'launchAtLogin', 'checked');
   bind('gBar', 'showBar', 'checked');
+  bind('gAutoHide', 'barAutoHide', 'checked');
+  bind('gFxKey', 'effectKey');
   bind('gOpenStart', 'openSettingsOnStart', 'checked');
   bind('aRembg', 'rembgPath');
   bind('aCmd', 'ai3dCommand');

@@ -37,14 +37,18 @@ const DEFAULT_CONFIG = {
   spawnFrom: 'edge',          // edge | random | cursor
   rain: false,                // giọt nước tự xuất hiện
   maxCreatures: 600,
-  startupSpawn: { ant: 6 },
-  spawnCount: { ant: 10, redant: 15, roach: 1, bigroach: 1, fly: 1, ladybug: 1, spider: 1, drop: 3, leak: 1 },
+  configVersion: 2,
+  startupSpawn: { ant: 3 },
+  spawnCount: { ant: 10, redant: 15, roach: 1, bigroach: 1, fly: 1, ladybug: 1, spider: 1, drop: 3, leak: 1, taroach: 1, blacknymph: 3, grasshopper: 1, mantis: 1, dragonfly: 1, moth: 2 },
+  variants: {},                // mẫu màu chọn cho từng loài (-1 hoặc không có = ngẫu nhiên)
   launchAtLogin: false,
   showBar: true,              // thanh điều khiển nổi trên màn hình
   barCollapsed: false,
   barPos: null,               // {x, y} vị trí thanh điều khiển
+  barAutoHide: false,         // tự thu thanh vào mép màn hình, rê chuột xuống thì hiện
   openSettingsOnStart: true,  // tự mở cửa sổ Cài đặt khi khởi động
-  effectTool: null,           // hiệu ứng hỏng màn đang chọn (Ctrl+Click để đặt)
+  effectTool: null,           // hiệu ứng hỏng màn đang chọn
+  effectKey: 'none',          // cách đặt: none = bấm chuột trái | ctrl | alt | shift = giữ phím rồi bấm
   hotkeys: {
     bar: 'Control+Alt+H',
     effect: 'Control+Alt+E',
@@ -79,8 +83,14 @@ function merge(base, over) {
 }
 let config = loadConfig();
 function loadConfig() {
-  try { return merge(DEFAULT_CONFIG, JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'))); }
-  catch { return JSON.parse(JSON.stringify(DEFAULT_CONFIG)); }
+  try {
+    const raw = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+    const c = merge(DEFAULT_CONFIG, raw);
+    if (!raw.configVersion) c.startupSpawn = { ant: 3 }; // bản cũ thả sẵn 6 kiến
+    c.configVersion = DEFAULT_CONFIG.configVersion;
+    c.effectTool = null; // không khởi động trong chế độ đặt hiệu ứng (sẽ chiếm chuột)
+    return c;
+  } catch { return JSON.parse(JSON.stringify(DEFAULT_CONFIG)); }
 }
 function saveConfig() { fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), 'utf8'); }
 
@@ -177,7 +187,9 @@ function setConfig(partial) {
   if (partial.hotkeys) registerHotkeys();
   if ('launchAtLogin' in partial) applyLoginItem();
   if ('showBar' in partial || 'barCollapsed' in partial) applyBar();
-  if ('effectTool' in partial) applyHook();
+  if ('barAutoHide' in partial) { showBarNow(); if (config.barAutoHide) toast('Thanh sẽ tự thu vào mép màn hình — rê chuột sát mép đó để gọi lại'); }
+  if (partial.showBar === false) toast('Đã ẩn thanh điều khiển — bấm ' + (config.hotkeys.bar || '').replace('Control', 'Ctrl') + ' hoặc dùng biểu tượng kiến ở khay để hiện lại');
+  if ('effectTool' in partial || 'effectKey' in partial) { applyHook(); applyEsc(); if (barWin && !barWin.isDestroyed()) barWin.moveTop(); }
   refreshTray();
 }
 
@@ -223,12 +235,20 @@ function registerHotkeys() {
     try { hotkeyStatus[name] = globalShortcut.register(acc, fn) ? 'ok' : 'busy'; }
     catch { hotkeyStatus[name] = 'invalid'; }
   }
+  applyEsc();
   sendAll('hotkey-status', hotkeyStatus);
 }
+// Esc thoát chế độ đặt hiệu ứng (chỉ chiếm phím Esc trong lúc đang chọn hiệu ứng)
+function applyEsc() {
+  const on = globalShortcut.isRegistered('Escape');
+  if (config.effectTool && !on) globalShortcut.register('Escape', () => setConfig({ effectTool: null }));
+  else if (!config.effectTool && on) globalShortcut.unregister('Escape');
+}
+function toast(msg) { sendActive({ type: 'toast', msg }); }
 
 // ---------- thanh điều khiển nổi ----------
 let barWin = null;
-const BAR_FULL = { width: 860, height: 58 }, BAR_MINI = { width: 58, height: 58 };
+const BAR_FULL = { width: 1000, height: 58 }, BAR_MINI = { width: 58, height: 58 };
 function barSize() { return config.barCollapsed ? BAR_MINI : BAR_FULL; }
 function defaultBarPos(sz) {
   const wa = screen.getPrimaryDisplay().workArea;
@@ -250,12 +270,13 @@ function createBar() {
   });
   barWin.setAlwaysOnTop(true, 'screen-saver', 1); // nằm trên lớp phủ côn trùng
   barWin.loadURL('bugapp://app/controlbar.html');
+  barHidden = false;
   barWin.once('ready-to-show', () => barWin.showInactive());
   let t;
   barWin.on('moved', () => {
     clearTimeout(t);
     t = setTimeout(() => {
-      if (!barWin || barWin.isDestroyed()) return;
+      if (!barWin || barWin.isDestroyed() || barBusy || barHidden) return;
       const b = barWin.getBounds(); config.barPos = { x: b.x, y: b.y }; saveConfig();
     }, 300);
   });
@@ -275,46 +296,103 @@ function applyBar() {
   } else if (barWin && !barWin.isDestroyed()) { barWin.destroy(); barWin = null; }
 }
 
+// ---------- tự ẩn: thu thanh vào mép trên/dưới (mép gần thanh hơn), rê chuột sát mép để gọi lại ----------
+let barHidden = false, barBusy = false, barAwayAt = 0, menuOpen = false;
+function barHome() { const sz = barSize(); return { ...clampToScreen(config.barPos || defaultBarPos(sz), sz), ...sz }; }
+function barEdge(home) {
+  const d = screen.getDisplayNearestPoint({ x: Math.round(home.x + home.width / 2), y: Math.round(home.y + home.height / 2) }).bounds;
+  const bottom = home.y + home.height / 2 > d.y + d.height / 2;
+  return { d, bottom, offY: bottom ? d.y + d.height + 2 : d.y - home.height - 2 };
+}
+function slideBar(fromY, toY, home, done) {
+  barBusy = true;
+  let i = 0;
+  const timer = setInterval(() => {
+    if (!barWin || barWin.isDestroyed()) { clearInterval(timer); barBusy = false; return; }
+    const k = Math.min(1, ++i / 9), e = 1 - (1 - k) ** 3;
+    barWin.setBounds({ x: home.x, y: Math.round(fromY + (toY - fromY) * e), width: home.width, height: home.height });
+    if (k >= 1) { clearInterval(timer); if (done) done(); setTimeout(() => (barBusy = false), 350); }
+  }, 16);
+}
+function hideBarSlide() {
+  const home = barHome(), { offY } = barEdge(home);
+  barHidden = true;
+  slideBar(home.y, offY, home, () => barWin.hide());
+}
+function showBarNow() {
+  if (!barWin || barWin.isDestroyed()) return;
+  const home = barHome();
+  barHidden = false; barAwayAt = 0;
+  barWin.setBounds(home); barWin.showInactive(); barWin.moveTop();
+}
+function showBarSlide() {
+  const home = barHome(), { offY } = barEdge(home);
+  barHidden = false; barAwayAt = 0;
+  barWin.setBounds({ ...home, y: offY }); barWin.showInactive(); barWin.moveTop();
+  slideBar(offY, home.y, home);
+}
+function autoHideTick(p) {
+  if (!config.barAutoHide || !barWin || barWin.isDestroyed() || barBusy) return;
+  if (barHidden) {
+    const home = barHome(), { d, bottom } = barEdge(home);
+    const atEdge = bottom ? p.y >= d.y + d.height - 3 : p.y <= d.y + 2;
+    if (atEdge && p.x >= home.x - 120 && p.x <= home.x + home.width + 120) showBarSlide();
+    return;
+  }
+  const b = barWin.getBounds(), m = 40;
+  const near = p.x >= b.x - m && p.x <= b.x + b.width + m && p.y >= b.y - m && p.y <= b.y + b.height + m;
+  if (near || menuOpen) { barAwayAt = 0; return; }
+  if (!barAwayAt) barAwayAt = Date.now();
+  else if (Date.now() - barAwayAt > 1200) hideBarSlide();
+}
+function popupBarMenu(template) {
+  if (!barWin) return;
+  menuOpen = true;
+  Menu.buildFromTemplate(template).popup({ window: barWin, callback: () => { menuOpen = false; } });
+}
+
 const EFFECT_NAMES = {
   crack: 'Màn hình vỡ (kính nứt)', hlines: 'Sọc ngang', vlines: 'Sọc dọc', leak: 'Vệt loang nước trong màn',
   ink: 'Mực LCD tràn (mảng đen)', pixels: 'Điểm chết / kẹt màu', glitch: 'Nhiễu chớp (glitch)',
 };
+const KEY_LABEL = { none: 'Bấm chuột trái (chuột phải / Esc để thôi)', ctrl: 'Giữ Ctrl + bấm chuột', alt: 'Giữ Alt + bấm chuột', shift: 'Giữ Shift + bấm chuột' };
+function howToPlace() { return { ctrl: 'giữ Ctrl + bấm chuột', alt: 'giữ Alt + bấm chuột', shift: 'giữ Shift + bấm chuột' }[config.effectKey] || 'bấm chuột trái'; }
 function effectMenuTemplate() {
   return [
-    { label: 'Chọn hiệu ứng, rồi giữ Ctrl + bấm chuột vào chỗ muốn đặt', enabled: false },
+    { label: 'Chọn hiệu ứng, rồi ' + howToPlace() + ' vào chỗ muốn đặt', enabled: false },
     { type: 'separator' },
     ...Object.entries(EFFECT_NAMES).map(([k, label]) => ({
       label, type: 'radio', checked: config.effectTool === k, click: () => setConfig({ effectTool: k }),
     })),
-    { label: 'Không chọn (tắt Ctrl+Click)', type: 'radio', checked: !config.effectTool, click: () => setConfig({ effectTool: null }) },
+    { label: 'Xong (thôi đặt hiệu ứng) — hoặc bấm Esc', type: 'radio', checked: !config.effectTool, click: () => setConfig({ effectTool: null }) },
     { type: 'separator' },
+    { label: 'Cách đặt', submenu: Object.entries(KEY_LABEL).map(([k, label]) => ({ label, type: 'radio', checked: config.effectKey === k, click: () => setConfig({ effectKey: k }) })) },
     { label: 'Đặt hiệu ứng đang chọn tại con trỏ (Ctrl+Alt+E)', enabled: !!config.effectTool, click: () => sendActive({ type: 'effect', kind: config.effectTool }) },
     { label: 'Xoá mọi hiệu ứng hỏng màn', click: () => sendAll('cmd', { type: 'clear-effects' }) },
   ];
 }
 
-// ---------- bắt phím Ctrl toàn hệ thống (để Ctrl+Click đặt hiệu ứng mà không chặn chuột các app khác) ----------
-let hook = null, hookOn = false, ctrlDown = false;
+// ---------- bắt phím bổ trợ toàn hệ thống (chỉ cần khi chọn cách "giữ phím + bấm chuột") ----------
+let hook = null, hookOn = false, modDown = false;
 try { hook = require('uiohook-napi'); } catch (e) { console.log('uiohook-napi không tải được:', e.message); }
-function setCtrl(v) {
-  if (v === ctrlDown) return;
-  ctrlDown = v;
-  for (const w of overlays.values()) if (!w.isDestroyed()) w.webContents.send('cmd', { type: 'ctrl', down: v });
+function setMod(v) {
+  if (v === modDown) return;
+  modDown = v;
+  for (const w of overlays.values()) if (!w.isDestroyed()) w.webContents.send('cmd', { type: 'mod', down: v });
 }
 function applyHook() {
   if (!hook) return;
-  const want = !!config.effectTool;
-  if (want && !hookOn) {
-    const { uIOhook, UiohookKey } = hook;
-    const isCtrl = (k) => k === UiohookKey.Ctrl || k === UiohookKey.CtrlRight;
-    uIOhook.removeAllListeners();
-    uIOhook.on('keydown', (e) => { if (isCtrl(e.keycode)) setCtrl(true); });
-    uIOhook.on('keyup', (e) => { if (isCtrl(e.keycode)) setCtrl(false); });
-    try { uIOhook.start(); hookOn = true; } catch (e) { console.log('uiohook start lỗi:', e.message); }
-  } else if (!want && hookOn) {
-    try { hook.uIOhook.stop(); } catch {}
-    hookOn = false; setCtrl(false);
-  }
+  const want = !!config.effectTool && config.effectKey !== 'none';
+  if (hookOn) { try { hook.uIOhook.stop(); } catch {} hookOn = false; setMod(false); }
+  if (!want) return;
+  const { uIOhook, UiohookKey: K } = hook;
+  const codes = { ctrl: [K.Ctrl, K.CtrlRight], alt: [K.Alt, K.AltRight], shift: [K.Shift, K.ShiftRight] }[config.effectKey];
+  const flag = config.effectKey + 'Key';
+  uIOhook.removeAllListeners();
+  uIOhook.on('keydown', (e) => { if (codes.includes(e.keycode)) setMod(true); });
+  uIOhook.on('keyup', (e) => { if (codes.includes(e.keycode)) setMod(false); });
+  uIOhook.on('mousemove', (e) => setMod(!!e[flag])); // đồng bộ lại nếu lỡ mất sự kiện nhả phím
+  try { uIOhook.start(); hookOn = true; } catch (e) { console.log('uiohook start lỗi:', e.message); }
 }
 
 function spawnMenuTemplate() {
@@ -324,7 +402,9 @@ function spawnMenuTemplate() {
   return [
     sp('ant', 'Kiến đen'), sp('redant', 'Kiến lửa siêu nhỏ'), sp('roach', 'Gián Đức'),
     sp('bigroach', 'Gián Mỹ (to)'), sp('fly', 'Ruồi nhà'), sp('ladybug', 'Bọ rùa'),
-    sp('spider', 'Nhện nhà'), { type: 'separator' }, sp('drop', 'Giọt nước trên kính'),
+    sp('spider', 'Nhện nhà'), { type: 'separator' },
+    sp('taroach', 'Gián ta (cánh nâu sẫm)'), sp('blacknymph', 'Gián đen con'), sp('grasshopper', 'Châu chấu'),
+    sp('mantis', 'Bọ ngựa'), sp('dragonfly', 'Chuồn chuồn'), sp('moth', 'Bướm đêm'), { type: 'separator' }, sp('drop', 'Giọt nước trên kính'),
     sp('leak', 'Nước loang trong màn hình'),
     { type: 'separator' },
     ...config.customCreatures.map(c => ({
@@ -357,8 +437,9 @@ function refreshTray() {
   tray.setToolTip(`Bọ Màn Hình${hidden ? ' (đang ẩn)' : ''}${paused ? ' (tạm dừng)' : ''}`);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Thả con vật', submenu: spawnMenuTemplate() },
-    { label: 'Hiệu ứng hỏng màn (Ctrl+Click)', submenu: effectMenuTemplate() },
+    { label: 'Hiệu ứng hỏng màn', submenu: effectMenuTemplate() },
     { label: 'Hiện thanh điều khiển', type: 'checkbox', checked: !!config.showBar, click: () => setConfig({ showBar: !config.showBar }) },
+    { label: 'Tự ẩn thanh điều khiển', type: 'checkbox', checked: !!config.barAutoHide, click: () => setConfig({ barAutoHide: !config.barAutoHide }) },
     { label: 'Bò theo con trỏ chuột', type: 'checkbox', checked: !!config.followCursor, click: toggleFollow },
     { label: 'Tạm dừng', type: 'checkbox', checked: paused, click: togglePause },
     { label: hidden ? 'Hiện lại' : 'Ẩn tất cả', click: toggleVisible },
@@ -370,14 +451,14 @@ function refreshTray() {
   ]));
 }
 
-ipcMain.on('bar:spawn-menu', () => {
-  if (!barWin) return;
-  Menu.buildFromTemplate(spawnMenuTemplate()).popup({ window: barWin });
-});
+ipcMain.on('bar:spawn-menu', () => popupBarMenu(spawnMenuTemplate()));
 ipcMain.on('bar:settings', (_e, tab) => openSettings(tab));
-ipcMain.on('bar:effect-menu', () => {
-  if (!barWin) return;
-  Menu.buildFromTemplate(effectMenuTemplate()).popup({ window: barWin });
+ipcMain.on('bar:effect-menu', () => popupBarMenu(effectMenuTemplate()));
+ipcMain.on('bar:fit', (_e, width) => {
+  const w = Math.round(width);
+  if (config.barCollapsed || !(w > 100) || w === BAR_FULL.width) return;
+  BAR_FULL.width = w;
+  if (barWin && !barWin.isDestroyed() && !barHidden) barWin.setBounds(barHome());
 });
 ipcMain.on('bar:collapse', (_e, v) => setConfig({ barCollapsed: !!v }));
 
@@ -500,16 +581,23 @@ app.whenReady().then(() => {
   if (config.openSettingsOnStart && !testRun && !process.argv.includes('--hidden')) openSettings();
 
   // Gửi vị trí con trỏ (toạ độ cục bộ của từng màn hình) ~60 lần/giây
+  const inRect = (p, b) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.width && p.y < b.y + b.height;
+  const overUi = (p) => menuOpen
+    || !!(barWin && !barWin.isDestroyed() && barWin.isVisible() && inRect(p, barWin.getBounds()))
+    || !!(settingsWin && !settingsWin.isDestroyed() && settingsWin.isVisible() && settingsWin.isFocused() && inRect(p, settingsWin.getBounds()))
+    || !inRect(p, screen.getDisplayNearestPoint(p).workArea);
   let last = '';
   setInterval(() => {
     const p = screen.getCursorScreenPoint();
-    const key = p.x + ',' + p.y;
+    autoHideTick(p);
+    const ui = overUi(p);
+    const key = p.x + ',' + p.y + ',' + ui;
     if (key === last) return;
     last = key;
     for (const w of overlays.values()) {
       if (w.isDestroyed()) continue;
       const b = w.getBounds();
-      w.webContents.send('cursor', { x: p.x - b.x, y: p.y - b.y, inside: p.x >= b.x && p.y >= b.y && p.x < b.x + b.width && p.y < b.y + b.height });
+      w.webContents.send('cursor', { x: p.x - b.x, y: p.y - b.y, inside: inRect(p, b), ui });
     }
   }, 16);
 
@@ -566,6 +654,32 @@ app.whenReady().then(() => {
         settingsWin.webContents.send('nav', 'help');
         setTimeout(async () => { fs.writeFileSync(path.join(DATA, 'help-test.png'), (await settingsWin.webContents.capturePage()).toPNG()); console.log('SNAPS DONE'); }, 800);
       }, 4000);
+    }, 2500);
+  }
+  // --test-ui: bật chế độ đặt hiệu ứng, thử tự ẩn thanh; dùng kèm chuột thật từ bên ngoài
+  if (process.argv.includes('--test-ui')) {
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const before = JSON.stringify(config);
+    setTimeout(async () => {
+      const w = overlays.get(screen.getPrimaryDisplay().id);
+      const count = () => w.webContents.executeJavaScript('window.__world.effects.length');
+      fs.writeFileSync(path.join(DATA, 'bar-test.png'), (await barWin.webContents.capturePage()).toPNG());
+      console.log('BAR', JSON.stringify(barWin.getBounds()));
+      setConfig({ barAutoHide: true });
+      const home = barHome(), edge = barEdge(home);
+      hideBarSlide(); await wait(700);
+      console.log('AUTOHIDE hidden=', barHidden, 'visible=', barWin.isVisible());
+      autoHideTick({ x: Math.round(home.x + home.width / 2), y: edge.d.y + edge.d.height - 1 }); await wait(700);
+      console.log('AUTOHIDE reveal visible=', barWin.isVisible(), JSON.stringify(barWin.getBounds()));
+      setConfig({ barAutoHide: false });
+      for (const key of ['none', 'ctrl']) {
+        setConfig({ effectKey: key, effectTool: 'crack' }); await wait(800);
+        const n0 = await count();
+        console.log('AIM ' + key); await wait(4000);
+        console.log('RESULT ' + key + ' placed=' + ((await count()) - n0));
+        setConfig({ effectTool: null }); await wait(500);
+      }
+      config = JSON.parse(before); saveConfig(); app.quit();
     }, 2500);
   }
   if (process.argv.includes('--test-fx')) {
