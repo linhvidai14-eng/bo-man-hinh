@@ -15,7 +15,7 @@ export class Creature {
     this.t = Math.random() * 100; this.seed = Math.random();
     this.alt = 0; this.dead = false; this.deadAge = 0;
     this.vx = 0; this.vy = 0;
-    const fr = spec.length * rand(1.5, 5) + 6;
+    const fr = Math.min(spec.length, 12) * rand(1.5, 5) + 6; // con to không đứng quá xa con trỏ
     const fa = rand(0, TAU);
     this.followOff = [Math.cos(fa) * fr, Math.sin(fa) * fr];
     this.legs = spec.layout ? LAYOUT[spec.layout].map(l => ({ ...l, g: gaitGroup(l), fx: 0, fy: 0, sx: 0, sy: 0, swing: false, st: 0, sd: 0.05 })) : [];
